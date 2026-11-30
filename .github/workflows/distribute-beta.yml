@@ -1,0 +1,31 @@
+name: Distribute Android beta
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/distribute-beta.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TOOT-FRESH-Android-test
+          run-id: 46497219338
+          github-token: ${{ github.token }}
+          path: beta
+      - name: Publish beta APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s beta/app-debug.apk
+          mv beta/app-debug.apk beta/TOOT-FRESH-Beta-2.0.0.apk
+          if gh release view v2.0.0-beta >/dev/null 2>&1; then
+            gh release upload v2.0.0-beta beta/TOOT-FRESH-Beta-2.0.0.apk --clobber
+          else
+            gh release create v2.0.0-beta beta/TOOT-FRESH-Beta-2.0.0.apk --target 5fca276a0c56d50d16a2f9a889330ff84ffe3f39 --prerelease --title "TOOT FRESH 2.0.0 Beta" --notes "Android debug beta for testing only. Not a production-signed release. Test order delivery, loyalty, and notifications before commercial rollout. iPhone: https://toot-fresh-menu.pages.dev/ (Safari > Add to Home Screen)."
+          fi
