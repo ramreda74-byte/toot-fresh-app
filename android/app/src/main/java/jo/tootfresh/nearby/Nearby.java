@@ -9,7 +9,7 @@ import com.google.android.gms.location.*;
 import com.google.android.gms.tasks.Task;
 final class Nearby {
  static final String MENU="https://toot-fresh-menu.pages.dev/", ID="toot-fresh-150", CHANNEL="toot-nearby";
- static final double LAT=32.638755, LON=35.986824;
+
  static final float RADIUS=150f;
  static final long COOLDOWN=6*60*60*1000L;
  static final String TITLE="توت فريش قريب منك! 📍", BODY="قريب علينا؟ مرّ علينا وخذ قهوتك المفضلة ودلّل حالك بأشهى الحلويات. بنستناك!";
@@ -21,7 +21,9 @@ final class Nearby {
  static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false);}
  static PendingIntent pending(Context c){return PendingIntent.getBroadcast(c,1,new Intent(c,FenceReceiver.class),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));}
  static Task<Void> register(Context c){
-  Geofence f=new Geofence.Builder().setRequestId(ID).setCircularRegion(LAT,LON,RADIUS).setExpirationDuration(Geofence.NEVER_EXPIRE).setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER).build();
+  double lat,lon;try{lat=Double.parseDouble(prefs(c).getString("lat","NaN"));lon=Double.parseDouble(prefs(c).getString("lon","NaN"));}catch(Exception e){return com.google.android.gms.tasks.Tasks.forException(e);}
+  if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return com.google.android.gms.tasks.Tasks.forException(new IllegalStateException("Shop location not configured"));
+  Geofence f=new Geofence.Builder().setRequestId(ID).setCircularRegion(lat,lon,RADIUS).setExpirationDuration(Geofence.NEVER_EXPIRE).setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER).build();
   GeofencingRequest req=new GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER).addGeofence(f).build();
   return LocationServices.getGeofencingClient(c).addGeofences(req,pending(c));
  }
@@ -36,5 +38,5 @@ final class Nearby {
   Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notice).setContentTitle(TITLE+(test?" (اختبار)":"")).setContentText(BODY).setStyle(new Notification.BigTextStyle().bigText(BODY)).setContentIntent(pi).setAutoCancel(true).build();
   nm.notify(test?202:201,n);if(!test)prefs(c).edit().putLong("last",now).apply();
  }
- static void menu(Context c){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(MENU)).addCategory(Intent.CATEGORY_BROWSABLE));}
+
 }
