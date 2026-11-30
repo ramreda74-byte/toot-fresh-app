@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completion()
     }
 }
-@main struct TootFreshApp: App {
+@main @MainActor struct TootFreshApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject var store = Store()
     var body: some Scene {
@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 }
-struct Home: View {
+@MainActor struct Home: View {
     @EnvironmentObject var store: Store
     @ObservedObject var nearby: Nearby
     @Environment(\.scenePhase) var phase
@@ -173,7 +173,7 @@ struct Home: View {
                 Text("تعمل تنبيهات الطلبات عند تحديث الحالة داخل التطبيق. الإرسال الفوري بالخلفية غير متاح في هذه النسخة.").font(.footnote)
             }
             Section("توت فريش قريب منك") {
-                Text(nearby.status).foregroundStyle(nearby.active ? .green : .secondary)
+                Text(nearby.status).foregroundStyle(nearby.active ? Color.green : Color.secondary)
                 Text("اختياري: مراقبة دخول نطاق 150 مترًا من المحل على الجهاز، حتى عند إغلاق التطبيق بشكل عادي. لا يُرسل موقعك إلى الخادم.").font(.footnote)
                 Button("تفعيل تنبيه الاقتراب") { consent = true }
                 Button("إيقاف تنبيه الاقتراب", role: .destructive) { nearby.disable() }
