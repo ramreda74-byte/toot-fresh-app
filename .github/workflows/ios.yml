@@ -1,4 +1,4 @@
-name: Build iOS simulator beta
+name: Build iOS beta for simulator and iPhone
 on:
   workflow_dispatch:
   push:
@@ -27,3 +27,23 @@ jobs:
         with:
           name: TOOT-FRESH-iOS-Simulator
           path: ios/TOOT-FRESH-iOS-Simulator.zip
+
+      - name: Build unsigned iPhone device app
+        run: |
+          xcodebuild -project ios/TootFresh.xcodeproj -scheme TootFresh -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA for personal signing
+        run: |
+          APP=ios/device-build/Build/Products/Release-iphoneos/TootFresh.app
+          test -f "$APP/TootFresh"
+          file "$APP/TootFresh"
+          lipo -verify_arch arm64 "$APP/TootFresh"
+          mkdir -p ios/package/Payload
+          ditto "$APP" ios/package/Payload/TootFresh.app
+          cd ios/package
+          zip -qry ../TOOT-FRESH-iPhone-Beta-unsigned.ipa Payload
+          unzip -t ../TOOT-FRESH-iPhone-Beta-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TOOT-FRESH-iPhone-Beta-IPA
+          path: ios/TOOT-FRESH-iPhone-Beta-unsigned.ipa
+          if-no-files-found: error
