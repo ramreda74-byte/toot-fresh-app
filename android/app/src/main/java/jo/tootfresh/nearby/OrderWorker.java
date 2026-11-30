@@ -14,7 +14,7 @@ public class OrderWorker extends Worker{
   PeriodicWorkRequest r=new PeriodicWorkRequest.Builder(OrderWorker.class,15,TimeUnit.MINUTES).setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
   w.enqueueUniquePeriodicWork("toot-orders",ExistingPeriodicWorkPolicy.KEEP,r);
  }
- @Override public Result doWork(){Context c=getApplicationContext();if(!StoreApi.prefs(c).getBoolean("order_notices",false)||StoreApi.token(c).isEmpty())return Result.success();try{check(c,StoreApi.request("me",StoreApi.token(c),null));return Result.success();}catch(Exception e){return Result.retry();}}
+ @Override public Result doWork(){Context c=getApplicationContext();if(!StoreApi.prefs(c).getBoolean("order_notices",false)||StoreApi.token(c).isEmpty())return Result.success();try{PushBridge.sync(c,StoreApi.token(c));check(c,StoreApi.request("me",StoreApi.token(c),null));return Result.success();}catch(Exception e){return Result.retry();}}
  static synchronized void check(Context c,JSONObject data){
   if(!StoreApi.prefs(c).getBoolean("order_notices",false)||!Nearby.notices(c))return;
   JSONArray a=data.optJSONArray("orders");if(a==null)return;
