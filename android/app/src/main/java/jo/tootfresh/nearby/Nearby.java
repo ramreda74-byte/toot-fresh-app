@@ -11,7 +11,7 @@ final class Nearby {
  static final String MENU="https://toot-fresh-menu.pages.dev/", ID="toot-fresh-150", CHANNEL="toot-nearby";
 
  static final float RADIUS=150f;
- static final long COOLDOWN=6*60*60*1000L;
+ static final long COOLDOWN=24*60*60*1000L;
  static final String TITLE="توت فريش قريب منك! 📍", BODY="قريب علينا؟ مرّ علينا وخذ قهوتك المفضلة ودلّل حالك بأشهى الحلويات. بنستناك!";
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("nearby",0);}
  static boolean has(Context c,String p){return c.checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
