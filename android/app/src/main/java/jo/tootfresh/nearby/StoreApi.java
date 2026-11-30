@@ -20,7 +20,7 @@ final class StoreApi {
    if(data!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream o=c.getOutputStream()){o.write(data.toString().getBytes(StandardCharsets.UTF_8));}}
    int status=c.getResponseCode();InputStream in=status>=200&&status<300?c.getInputStream():c.getErrorStream();
    if(in==null)throw new IOException("HTTP "+status);
-   String raw;try(InputStream stream=in){raw=new String(stream.readAllBytes(),StandardCharsets.UTF_8);}
+   String raw;try(InputStream stream=in){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=stream.read(buf))!=-1){out.write(buf,0,n);}raw=new String(out.toByteArray(),StandardCharsets.UTF_8);}
    JSONObject j;try{j=new JSONObject(raw);}catch(JSONException e){throw new IOException("استجابة غير صالحة من الخادم ("+status+")");}
    if(status<200||status>=300)throw new IOException(j.optString("error","خطأ "+status));return j;
   }finally{c.disconnect();}
