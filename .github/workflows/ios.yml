@@ -1,0 +1,29 @@
+name: Build iOS simulator beta
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild -project ios/TootFresh.xcodeproj -scheme TootFresh -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
+      - name: Archive simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent ios/build/Build/Products/Debug-iphonesimulator/TootFresh.app ios/TOOT-FRESH-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TOOT-FRESH-iOS-Simulator
+          path: ios/TOOT-FRESH-iOS-Simulator.zip

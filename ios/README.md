@@ -1,0 +1,4 @@
+# TOOT FRESH iOS Beta
+Native SwiftUI prototype, no WebView. Uses the existing Pages API and live menu markup. Membership token is stored in Keychain. Includes native cart, delivery quote, order status, loyalty and optional Core Location region monitoring at the configured shop coordinates. Location is processed on-device. Geofence is 150 m with a six-hour cooldown and explicit opt-in. iOS may delay events, and force-quit, disabled Background App Refresh or revoked location authorization can prevent delivery. Test on a real device.
+
+Order notifications are local after foreground refresh, not APNs push. Photos, branded app icon, APNs integration, privacy disclosures, store signing and on-device tests remain to be completed. The simulator artifact cannot be installed on an iPhone. To build on a Mac: install Xcode and XcodeGen, run xcodegen in ios, open TootFresh.xcodeproj, select your own signing team and physical iPhone, then Run. No credentials should be committed.

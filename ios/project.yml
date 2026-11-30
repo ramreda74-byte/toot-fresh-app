@@ -1,0 +1,25 @@
+name: TootFresh
+options:
+  bundleIdPrefix: jo.tootfresh
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  TootFresh:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jo.tootfresh.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: TOOT FRESH
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "يستخدم التطبيق موقعك فقط إذا اخترت تفعيل تنبيه الاقتراب من المحل."
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "يستخدم التطبيق الموقع في الخلفية لإرسال تنبيه اختياري عند دخول نطاق توت فريش. لا نرسل موقعك إلى الخادم."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
