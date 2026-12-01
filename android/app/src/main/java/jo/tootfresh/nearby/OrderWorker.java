@@ -22,7 +22,9 @@ public class OrderWorker extends Worker{
  }
  static void refresh(Context c){
   if(!PushBridge.wanted(c)||StoreApi.token(c).isEmpty())return;
-  OneTimeWorkRequest req=new OneTimeWorkRequest.Builder(OrderWorker.class).setConstraints(network()).addTag(TAG).setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).build();
+  OneTimeWorkRequest.Builder builder=new OneTimeWorkRequest.Builder(OrderWorker.class).setConstraints(network()).addTag(TAG);
+  if(android.os.Build.VERSION.SDK_INT>=31)builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST);
+  OneTimeWorkRequest req=builder.build();
   WorkManager.getInstance(c).enqueue(req);
  }
  static void expiry(Context c,String id,long remaining){
