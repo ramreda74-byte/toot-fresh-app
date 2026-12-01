@@ -35,6 +35,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @State private var search = ""
     @State private var consent = false
     @State private var confirmation = false
+    @State private var welcome = ""
+    @State private var welcomeVisit: TimeInterval = 0
+    func updateWelcome() {
+        let now = Date().timeIntervalSince1970
+        let defaults = UserDefaults.standard
+        let last = defaults.double(forKey: "welcome_last_visit")
+        if welcome.isEmpty || now - welcomeVisit >= 86400 {
+            welcome = last == 0 ? "أهلاً وسهلاً فيك بعيلة توت فريش، نورتنا!" : now - last >= 172800 ? "اشتقنالك! توت فريش بانتظارك، ومزاجك علينا." : "نورتنا من جديد، دايماً بنسعد بشوفتك."
+            welcomeVisit = now
+        }
+        defaults.set(now, forKey: "welcome_last_visit")
+    }
     let accent = Color(red: 0.40, green: 0.11, blue: 0.33)
     var body: some View {
         TabView(selection: $tab) {
@@ -47,6 +59,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         .task { if store.products.isEmpty { await store.load() } }
         .task(id: phase) {
             guard phase == .active else { return }
+            updateWelcome()
             while !Task.isCancelled {
                 await store.sync()
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
@@ -69,6 +82,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 VStack(alignment: .leading, spacing: 8) {
                     Text("TOOT FRESH").font(.largeTitle.bold()).foregroundStyle(accent)
                     Text("قهوة • حلويات • عصائر").font(.headline)
+                    Text("أهلاً بك في توت فريش").font(.headline)
+                    Text(welcome).foregroundStyle(accent)
+                    Text("شكراً لاختيارك توت فريش").foregroundStyle(.secondary)
                     Text("اختار اللي بتحبه واطلبه مباشرة من التطبيق.").foregroundStyle(.secondary)
                 }.padding(.vertical, 12)
                 errorView
