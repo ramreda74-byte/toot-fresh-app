@@ -48,7 +48,7 @@ public class MainActivity extends Activity{
  void render(){if(root==null)return;capture();body.removeAllViews();countdowns.clear();name=null;updateBanner();updateNav();if(tab==0)menu();else if(tab==1)basket();else if(tab==2)orders();else account();}
  void handle(Intent i){if(i==null)return;if(i.getBooleanExtra("open_orders",false)){i.removeExtra("open_orders");go(2);}else if(i.getBooleanExtra("open_menu",false)){i.removeExtra("open_menu");go(0);}}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handle(i);}
- @Override protected void onResume(){super.onResume();foreground=true;PushBridge.apply(this);sync();if(tab==3)render();}
+ @Override protected void onResume(){super.onResume();foreground=true;PushBridge.apply(this);sync();if(tab==3)render();if(!resumePermissionSetup())h.post(this::firstNoticePrompt);}
  @Override protected void onPause(){foreground=false;capture();super.onPause();}
  @Override protected void onDestroy(){h.removeCallbacksAndMessages(null);io.shutdownNow();super.onDestroy();}
  long lastSync=0;final Runnable tick=new Runnable(){public void run(){if(isFinishing()||isDestroyed())return;for(TextView t:countdowns){long eta=(Long)t.getTag();long seconds=Math.max(0,(eta-System.currentTimeMillis()-offset+999)/1000);t.setText(seconds==0?"انتهى الوقت المتوقع — راجع حالة التجهيز":String.format(Locale.US,"المتبقي %02d:%02d",seconds/60,seconds%60));}if(foreground&&System.currentTimeMillis()-lastSync>=5000){lastSync=System.currentTimeMillis();sync();}h.postDelayed(this,1000);}};
@@ -85,12 +85,58 @@ public class MainActivity extends Activity{
   sending=true;render();io.execute(()->{try{String token=StoreApi.member(this);PushBridge.sync(this,token);data.put("push_id",PushBridge.orderID(this));StoreApi.request("order",token,data);StoreApi.prefs(this).edit().putString("orderstate-"+data.optString("id"),"pending/").apply();if(saveProfile)StoreApi.prefs(this).edit().putBoolean("save_profile",true).putString("name",n).putString("phone",p).putString("address",a).apply();try{JSONObject updated=StoreApi.request("me",token,null);OrderWorker.check(this,updated);}catch(Exception ignored){}runOnUiThread(()->{sending=false;cart.clear();reqId=null;message("تم إرسال الطلب");go(2);sync();});}catch(Exception e){runOnUiThread(()->{sending=false;message(e.getMessage());render();sync();});}});
  }catch(Exception e){message("تعذر إعداد الطلب");}}
  void orders(){heading(body,"متابعة طلباتي");button(body,"تحديث الحالة",v->sync());JSONArray arr=me.optJSONArray("orders");if(arr==null||arr.length()==0){paragraph(body,"لا توجد طلبات حتى الآن.");return;}for(int i=0;i<arr.length();i++){JSONObject o=arr.optJSONObject(i);if(o==null)continue;LinearLayout c=card();heading(c,StoreApi.status(o));String id=o.optString("id");paragraph(c,"طلب #"+id.substring(0,Math.min(8,id.length()))+" • "+StoreApi.money(StoreApi.orderTotal(o)));JSONArray items=o.optJSONArray("items");if(items==null)try{items=new JSONArray(o.optString("items","[]"));}catch(Exception ignored){}if(items!=null)for(int j=0;j<items.length();j++){JSONObject item=items.optJSONObject(j);if(item!=null)paragraph(c,item.optInt("qty")+" × "+item.optString("name"));}JSONObject d=o.optJSONObject("details");if(d!=null){paragraph(c,d.optString("area_name"));if(o.optString("status").equals("approved")&&d.optString("stage").equals("preparing")&&d.optLong("eta_at")>0){TextView timer=text("",24,PURPLE,true);timer.setTag(d.optLong("eta_at"));c.addView(timer);countdowns.add(timer);}}}}
- void account(){heading(body,"حسابي وبطاقة الولاء");LinearLayout c=card();int stars=me.optInt("stars");StringBuilder marks=new StringBuilder();for(int i=0;i<5;i++)marks.append(i<stars?"★":"☆");heading(c,marks.toString());paragraph(c,stars+" / 5 نجوم — "+(stars==5?"طلب المكافأة التالي وفق نظام المحل":"كل طلب مؤكد يضيف نجمة"));paragraph(c,"عضوية "+me.optString("id","—"));heading(body,"الإشعارات");LinearLayout n=card();paragraph(n,"تنبيهات الطلبات الفورية عبر الخادم عند اكتمال تسجيل الجهاز، مع تحديث احتياطي دوري.");Switch sw=new Switch(this);sw.setText("تنبيهات الطلبات");sw.setChecked(StoreApi.prefs(this).getBoolean("order_notices",false));n.addView(sw);paragraph(n,PushBridge.status(this));sw.setOnCheckedChangeListener((v,on)->{if(on&&!Nearby.notices(this)){sw.setChecked(false);requestNotice();return;}OrderWorker.schedule(this,on);PushBridge.apply(this);sync();});
-  LinearLayout near=card();heading(near,"توت فريش قريب منك");paragraph(near,"اختياري. يستخدم الموقع الدقيق في الخلفية لتحديد دخول نطاق 150 مترًا دون إرسال موقعك للخادم. يمكنك إيقافه في أي وقت.");paragraph(near,Nearby.enabled(this)&&Nearby.foreground(this)&&Nearby.background(this)&&Nearby.notices(this)&&Nearby.prefs(this).getBoolean("registered",false)?"مفعّل":"غير مفعّل أو يحتاج صلاحيات");button(near,"تفعيل تنبيه الاقتراب",v->consent());button(near,"إيقاف تنبيه الاقتراب",v->{if(activating)return;Nearby.prefs(this).edit().putBoolean("enabled",false).putBoolean("registered",false).apply();Nearby.remove(this);render();});button(near,"اختبار إشعار الاقتراب",v->{if(!Nearby.notices(this)){requestNotice();return;}Nearby.notify(this,true);});button(near,"إعدادات صلاحيات التطبيق",v->settings());paragraph(body,"الإصدار 2.1.0 — تجريبي. الحساب والطلب مرتبطان بخادم توت فريش.");}
- void requestNotice(){if(Build.VERSION.SDK_INT>=33&&!Nearby.has(this,Manifest.permission.POST_NOTIFICATIONS))requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},10);else settings();}
+ void account(){heading(body,"حسابي وبطاقة الولاء");LinearLayout c=card();int stars=me.optInt("stars");StringBuilder marks=new StringBuilder();for(int i=0;i<5;i++)marks.append(i<stars?"★":"☆");heading(c,marks.toString());paragraph(c,stars+" / 5 نجوم — "+(stars==5?"طلب المكافأة التالي وفق نظام المحل":"كل طلب مؤكد يضيف نجمة"));paragraph(c,"عضوية "+me.optString("id","—"));heading(body,"الإشعارات");LinearLayout n=card();paragraph(n,"تنبيهات الطلبات الفورية عبر الخادم عند اكتمال تسجيل الجهاز، مع تحديث احتياطي دوري.");Switch sw=new Switch(this);sw.setText("تنبيهات الطلبات");sw.setChecked(StoreApi.prefs(this).getBoolean("order_notices",false));n.addView(sw);paragraph(n,PushBridge.status(this));sw.setOnCheckedChangeListener((v,on)->{if(on)enableOrderNotices();else setOrderNotices(false);});
+  LinearLayout near=card();heading(near,"توت فريش قريب منك");paragraph(near,"اختياري. يستخدم الموقع الدقيق في الخلفية لتحديد دخول نطاق 150 مترًا دون إرسال موقعك للخادم. يمكنك إيقافه في أي وقت.");paragraph(near,Nearby.enabled(this)&&Nearby.foreground(this)&&Nearby.background(this)&&Nearby.notices(this)&&Nearby.prefs(this).getBoolean("registered",false)?"مفعّل":"غير مفعّل أو يحتاج صلاحيات");button(near,"تفعيل تنبيه الاقتراب",v->consent());button(near,"إيقاف تنبيه الاقتراب",v->{if(activating)return;Nearby.prefs(this).edit().putBoolean("enabled",false).putBoolean("registered",false).apply();Nearby.remove(this);render();});button(near,"اختبار إشعار الاقتراب",v->{if(!Nearby.notices(this)){requestNotification(14,"test");return;}Nearby.notify(this,true);});button(near,"إعدادات صلاحيات التطبيق",v->settings());paragraph(body,"الإصدار 2.1.1 — تجريبي. الحساب والطلب مرتبطان بخادم توت فريش.");}
+ void firstNoticePrompt(){
+  if(!foreground||isFinishing()||isDestroyed())return;
+  SharedPreferences p=StoreApi.prefs(this);
+  if(p.getBoolean("first_notice_prompt",false))return;
+  p.edit().putBoolean("first_notice_prompt",true).apply();
+  if(p.getBoolean("order_notices",false)&&Nearby.notices(this))return;
+  if(Build.VERSION.SDK_INT>=33&&!Nearby.has(this,Manifest.permission.POST_NOTIFICATIONS)){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},10);return;}
+  new AlertDialog.Builder(this).setTitle("تنبيهات توت فريش").setMessage("فعّل الإشعارات ليصلك قبول الطلب والوقت المتبقي للتجهيز وحالة التسليم. يمكنك إيقافها من حسابي.").setPositiveButton("تفعيل الإشعارات",(d,w)->enableOrderNotices()).setNegativeButton("ليس الآن",null).show();
+ }
+ void setOrderNotices(boolean on){OrderWorker.schedule(this,on);PushBridge.apply(this);OrderWorker.refresh(this);sync();if(tab==3)render();}
+ void enableOrderNotices(){if(Nearby.notices(this)){setOrderNotices(true);return;}requestNotification(10,"orders");}
+ void requestNotification(int code,String action){
+  if(Build.VERSION.SDK_INT>=33&&!Nearby.has(this,Manifest.permission.POST_NOTIFICATIONS)&&(!StoreApi.prefs(this).getBoolean("notice_requested",false)||shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))){
+   StoreApi.prefs(this).edit().putBoolean("notice_requested",true).apply();
+   requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},code);
+  }else{
+   StoreApi.prefs(this).edit().putString("pending_permission_action",action).apply();
+   settings();
+  }
+ }
  void settings(){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
+ boolean resumePermissionSetup(){
+  SharedPreferences p=StoreApi.prefs(this);String action=p.getString("pending_permission_action","");
+  if(action.isEmpty())return false;
+  p.edit().remove("pending_permission_action").apply();
+  h.post(()->{if(!foreground||isFinishing()||isDestroyed())return;
+   if(action.equals("orders")&&Nearby.notices(this))setOrderNotices(true);
+   else if(action.equals("test")&&Nearby.notices(this))Nearby.notify(this,true);
+   else if(action.equals("nearby-notice")&&Nearby.notices(this))permissions();
+   else if(action.equals("nearby-location")&&Nearby.notices(this)&&Nearby.foreground(this)&&Nearby.background(this))activate();
+   else message("لم تكتمل الصلاحيات؛ يمكنك المحاولة من حسابي");
+   if(tab==3)render();
+  });
+  return true;
+ }
  void consent(){new AlertDialog.Builder(this).setTitle("السماح بتنبيه القرب").setMessage("يُستخدم موقعك في الخلفية لتذكيرك عندما تدخل نطاق المحل. لا يُرسل موقعك إلى الخادم. يمكنك استخدام التطبيق دون هذه الميزة وإيقافها في أي وقت.").setPositiveButton("متابعة",(d,w)->permissions()).setNegativeButton("ليس الآن",null).show();}
- void permissions(){if(!Nearby.notices(this)){requestNotice();return;}if(!Nearby.foreground(this)){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},11);return;}if(!Nearby.background(this)){new AlertDialog.Builder(this).setTitle("الموقع بالخلفية").setMessage("اختر الموقع ثم السماح طوال الوقت. بعد الرجوع اضغط تفعيل التنبيه مرة أخرى.").setPositiveButton("فتح الإعدادات",(d,w)->{if(Build.VERSION.SDK_INT==29)requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},12);else settings();}).setNegativeButton("إلغاء",null).show();return;}activate();}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if((r==11&&Nearby.foreground(this))||(r==12&&Nearby.background(this)))permissions();else if(r==10&&Nearby.notices(this))message("تم السماح؛ اضغط زر التفعيل مرة أخرى");if(tab==3)render();}
+ void permissions(){
+  if(!Nearby.notices(this)){requestNotification(13,"nearby-notice");return;}
+  if(!Nearby.foreground(this)){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},11);return;}
+  if(!Nearby.background(this)){new AlertDialog.Builder(this).setTitle("الموقع بالخلفية").setMessage("اختر الموقع ثم السماح طوال الوقت. عند الرجوع سيكتمل التفعيل تلقائيًا.").setPositiveButton("فتح الإعدادات",(d,w)->{if(Build.VERSION.SDK_INT==29)requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},12);else{StoreApi.prefs(this).edit().putString("pending_permission_action","nearby-location").apply();settings();}}).setNegativeButton("إلغاء",null).show();return;}
+  activate();
+ }
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
+  super.onRequestPermissionsResult(r,p,g);
+  if(r==10||r==13||r==14){
+   StoreApi.prefs(this).edit().putBoolean("notice_requested",true).apply();
+   if(Nearby.notices(this)){if(r==10)setOrderNotices(true);else if(r==13)permissions();else Nearby.notify(this,true);}
+   else message("الإشعارات غير مفعّلة");
+  }else if((r==11&&Nearby.foreground(this))||(r==12&&Nearby.background(this)))permissions();
+  if(tab==3)render();
+ }
  void activate(){if(activating)return;activating=true;io.execute(()->{try{JSONObject j=StoreApi.request("nearby-config","",null);if(!j.optBoolean("configured"))throw new Exception("حدد موقع المحل أولًا من لوحة الأدمن");double lat=j.getDouble("latitude"),lon=j.getDouble("longitude");if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Exception("إحداثيات غير صالحة");Nearby.prefs(this).edit().putString("lat",String.valueOf(lat)).putString("lon",String.valueOf(lon)).putBoolean("enabled",true).putBoolean("registered",false).apply();runOnUiThread(()->{try{Nearby.register(this).addOnCompleteListener(t->{activating=false;Nearby.prefs(this).edit().putBoolean("registered",t.isSuccessful()).putBoolean("enabled",t.isSuccessful()).apply();message(t.isSuccessful()?"تم تفعيل تنبيه الاقتراب":"تعذر التسجيل في خدمات الموقع");if(tab==3)render();});}catch(Exception e){activating=false;Nearby.prefs(this).edit().putBoolean("enabled",false).apply();message("تعذر تفعيل الموقع");}});}catch(Exception e){runOnUiThread(()->{activating=false;message(e.getMessage());});}});}
 }

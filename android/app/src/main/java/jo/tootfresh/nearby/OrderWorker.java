@@ -5,30 +5,63 @@ import androidx.work.*;
 import org.json.*;
 import java.util.concurrent.TimeUnit;
 public class OrderWorker extends Worker{
- static final String CHANNEL="toot-order-v2";
+ static final String CHANNEL="toot-order-v2", TAG="toot-order-sync";
  public OrderWorker(Context c,WorkerParameters p){super(c,p);}
+ static Constraints network(){return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();}
  static void schedule(Context c,boolean on){
   StoreApi.prefs(c).edit().putBoolean("order_notices",on).apply();
   WorkManager w=WorkManager.getInstance(c);
-  if(!on){w.cancelUniqueWork("toot-orders");return;}
-  PeriodicWorkRequest r=new PeriodicWorkRequest.Builder(OrderWorker.class,15,TimeUnit.MINUTES).setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
+  if(!on){
+   w.cancelUniqueWork("toot-orders");w.cancelAllWorkByTag(TAG);
+   NotificationManager nm=c.getSystemService(NotificationManager.class);
+   for(android.service.notification.StatusBarNotification x:nm.getActiveNotifications())if(CHANNEL.equals(x.getNotification().getChannelId()))nm.cancel(x.getId());
+   return;
+  }
+  PeriodicWorkRequest r=new PeriodicWorkRequest.Builder(OrderWorker.class,15,TimeUnit.MINUTES).setConstraints(network()).build();
   w.enqueueUniquePeriodicWork("toot-orders",ExistingPeriodicWorkPolicy.KEEP,r);
  }
- @Override public Result doWork(){Context c=getApplicationContext();if(!StoreApi.prefs(c).getBoolean("order_notices",false)||StoreApi.token(c).isEmpty())return Result.success();try{PushBridge.sync(c,StoreApi.token(c));check(c,StoreApi.request("me",StoreApi.token(c),null));return Result.success();}catch(Exception e){return Result.retry();}}
+ static void refresh(Context c){
+  if(!PushBridge.wanted(c)||StoreApi.token(c).isEmpty())return;
+  OneTimeWorkRequest req=new OneTimeWorkRequest.Builder(OrderWorker.class).setConstraints(network()).addTag(TAG).setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).build();
+  WorkManager.getInstance(c).enqueue(req);
+ }
+ static void expiry(Context c,String id,long remaining){
+  OneTimeWorkRequest r=new OneTimeWorkRequest.Builder(OrderWorker.class).setConstraints(network()).setInitialDelay(remaining,TimeUnit.MILLISECONDS).addTag(TAG).build();
+  WorkManager.getInstance(c).enqueueUniqueWork("toot-eta-"+id,ExistingWorkPolicy.REPLACE,r);
+ }
+ @Override public Result doWork(){
+  Context c=getApplicationContext();if(!PushBridge.wanted(c)||StoreApi.token(c).isEmpty())return Result.success();
+  try{PushBridge.sync(c,StoreApi.token(c));check(c,StoreApi.request("me",StoreApi.token(c),null));return Result.success();}catch(Exception e){return Result.retry();}
+ }
  static synchronized void check(Context c,JSONObject data){
-  if(!StoreApi.prefs(c).getBoolean("order_notices",false)||!Nearby.notices(c))return;
+  if(!PushBridge.wanted(c))return;
   JSONArray a=data.optJSONArray("orders");if(a==null)return;
   SharedPreferences p=StoreApi.prefs(c);SharedPreferences.Editor edit=p.edit();
   NotificationManager n=c.getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel(CHANNEL,"حالة الطلبات",NotificationManager.IMPORTANCE_HIGH));
   long now=data.optLong("server_now",System.currentTimeMillis());
-  for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o==null)continue;String id=o.optString("id");if(id.isEmpty())continue;
-   JSONObject d=o.optJSONObject("details");String state=StoreApi.status(o);String code=o.optString("status")+"/"+(d==null?"":d.optString("stage"));
-   if(o.optString("status").equals("approved")&&d!=null&&d.optString("stage").equals("preparing")&&d.optLong("eta_at")>0&&d.optLong("eta_at")<=now){state="انتهى وقت التجهيز المتوقع — تحقق من حالة الطلب";code+="/eta";}
+  for(int i=0;i<a.length();i++){
+   JSONObject o=a.optJSONObject(i);if(o==null)continue;String id=o.optString("id");if(id.isEmpty())continue;
+   JSONObject d=o.optJSONObject("details");String state=StoreApi.status(o),stage=d==null?"":d.optString("stage");long eta=d==null?0:d.optLong("eta_at");
+   boolean preparing=o.optString("status").equals("approved")&&stage.equals("preparing")&&eta>0;
+   long remaining=preparing?Math.max(0,eta-now):0;
+   String code=o.optString("status")+"/"+stage+(preparing?"/"+eta+(remaining==0?"/elapsed":""):"");
    String key="orderstate-"+id,old=p.getString(key,"");edit.putString(key,code);
-   if(old.isEmpty()||old.equals(code)||o.optString("status").equals("pending"))continue;
+   if(old.equals(code)||o.optString("status").equals("pending"))continue;
+   if(old.isEmpty()&&!preparing)continue;
    Intent intent=new Intent(c,MainActivity.class).putExtra("open_orders",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
    PendingIntent pi=PendingIntent.getActivity(c,id.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-   n.notify(id.hashCode(),new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notice).setContentTitle("TOOT FRESH").setContentText(state).setAutoCancel(true).setContentIntent(pi).build());
-  }edit.apply();
+   Notification.Builder b=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notice).setContentTitle("TOOT FRESH").setContentText(state).setContentIntent(pi).setOnlyAlertOnce(true).setAutoCancel(true);
+   if(preparing&&remaining>0){
+    b.setContentTitle("تم قبول طلبك — قيد التجهيز").setContentText("الوقت المتبقي للتجهيز").setWhen(System.currentTimeMillis()+remaining).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setAutoCancel(false).setTimeoutAfter(remaining);
+    expiry(c,id,remaining);
+   }else{
+    if(preparing)b.setContentText("انتهى وقت التجهيز المتوقع — تحقق من حالة الطلب");
+    // Replacing the same notification removes the countdown. Ready is only shown when the server confirms it.
+    if(!preparing)WorkManager.getInstance(c).cancelUniqueWork("toot-eta-"+id);
+    b.setOnlyAlertOnce(false);
+   }
+   n.notify(id.hashCode(),b.build());
+  }
+  edit.apply();
  }
 }
