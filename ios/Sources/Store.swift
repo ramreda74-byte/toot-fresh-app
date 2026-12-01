@@ -36,6 +36,9 @@ struct Order: Identifiable {
     let total: Int
     let eta: Double
     let items: [String]
+    let destination: String
+    let deliveryFee: Int?
+    let deliveryAddress: String
     var label: String {
         switch status {
         case "pending": return "بانتظار موافقة المحل"
@@ -198,7 +201,11 @@ enum API {
                 var items = o["items"] as? [[String: Any]] ?? []
                 if let s = o["items"] as? String, let data = s.data(using: .utf8) { items = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? [] }
                 let total = (API.number(o["reward"]) == 1 ? 0 : API.number(o["total"] ?? d["subtotal"])) + API.number(d["delivery_fee"])
-                return Order(id: id, status: o["status"] as? String ?? "", stage: d["stage"] as? String ?? "", total: total, eta: (d["eta_at"] as? NSNumber)?.doubleValue ?? 0, items: items.map { String(API.number($0["qty"])) + " × " + ($0["name"] as? String ?? "") })
+                return Order(id: id, status: o["status"] as? String ?? "", stage: d["stage"] as? String ?? "", total: total, eta: (d["eta_at"] as? NSNumber)?.doubleValue ?? 0, items: items.map { item in
+                    var line = String(API.number(item["qty"])) + " × " + (item["name"] as? String ?? "")
+                    if let raw = item["price"], let amount = Double(String(describing: raw)), amount.isFinite, amount >= 0, amount < 1000 { line += " • سعر القطعة: " + API.money(Int((amount * 1000).rounded())) }
+                    return line
+                }, destination: d["area_name"] as? String ?? "", deliveryFee: d["delivery_fee"].map { API.number($0) }, deliveryAddress: d["address"] as? String ?? o["address"] as? String ?? "")
             }
             for o in updated {
                 let key = "state." + o.id
