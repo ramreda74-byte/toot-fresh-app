@@ -54,7 +54,7 @@ public class OrderWorker extends Worker{
    PendingIntent pi=PendingIntent.getActivity(c,id.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
    Notification.Builder b=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notice).setContentTitle("TOOT FRESH").setContentText(state).setContentIntent(pi).setOnlyAlertOnce(true).setAutoCancel(true);
    if(preparing&&remaining>0){
-    b.setContentTitle("تم قبول طلبك — قيد التجهيز").setContentText("الوقت المتبقي للتجهيز: "+Math.max(1,(remaining+59999)/60000)+" دقيقة. أهلًا وسهلًا فيك!").setWhen(System.currentTimeMillis()+remaining).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setAutoCancel(false).setTimeoutAfter(remaining);
+    b.setContentTitle("تم قبول طلبك — قيد التجهيز").setContentText("الوقت المتبقي للتجهيز: "+Math.max(1,(remaining+59999)/60000)+" دقيقة. أهلًا وسهلًا فيك!").setCategory(Notification.CATEGORY_PROGRESS).setVisibility(Notification.VISIBILITY_PUBLIC).setWhen(System.currentTimeMillis()+remaining).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setOngoing(true).setAutoCancel(false).setTimeoutAfter(remaining);
     expiry(c,id,remaining);
    }else{
     if(preparing)b.setContentText("انتهى وقت التجهيز المتوقع — تحقق من حالة الطلب");
