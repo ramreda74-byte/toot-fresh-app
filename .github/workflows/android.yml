@@ -48,7 +48,8 @@ jobs:
           "$BT/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/toot-aligned.apk"
           "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out signed/TOOT-FRESH-2.2.0.apk "$RUNNER_TEMP/toot-aligned.apk"
           "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-2.2.0.apk
-          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.0.apk | grep -E '^package:.*name=\x27jo.tootfresh.nearby\x27.*versionCode=\x27220\x27.*versionName=\x272.2.0\x27'
+          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.0.apk > "$RUNNER_TEMP/toot-badging.txt"
+          grep -F "package: name='jo.tootfresh.nearby' versionCode='220' versionName='2.2.0'" "$RUNNER_TEMP/toot-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: TOOT-FRESH-2.2.0-SIGNED
