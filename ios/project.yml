@@ -6,13 +6,20 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1.6"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "2.1.7"
+    CURRENT_PROJECT_VERSION: "5"
+packages:
+  OneSignal:
+    url: https://github.com/OneSignal/OneSignal-XCFramework.git
+    exactVersion: 5.8.1
 targets:
   TootFresh:
     type: application
     platform: iOS
     sources: [Sources]
+    dependencies:
+      - package: OneSignal
+        product: OneSignalFramework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: jo.tootfresh.ios
@@ -23,3 +30,5 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: TootFresh.entitlements
+        APS_ENVIRONMENT: development

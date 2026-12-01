@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Security
 import UserNotifications
+import OneSignalFramework
 
 struct Variant: Identifiable, Hashable {
     var price: String
@@ -153,6 +154,13 @@ enum API {
     @Published var loading = false
     @Published var serverOffset: Double = 0
     @Published var orderNotices = UserDefaults.standard.bool(forKey: "orderNotices")
+    @Published private(set) var pushReady = false
+    private var pushSubscriptionID: String? {
+        guard orderNotices, OneSignal.User.pushSubscription.optedIn,
+              let id = OneSignal.User.pushSubscription.id, UUID(uuidString: id) != nil,
+              let deviceToken = OneSignal.User.pushSubscription.token, !deviceToken.isEmpty else { return nil }
+        return id
+    }
     private var token = Keychain.read() ?? ""
     private var syncing = false
     private var requestID: String?
@@ -170,6 +178,7 @@ enum API {
     }
     func sync() async {
         guard !syncing, !busy else { return }
+        pushReady = pushSubscriptionID != nil
         syncing = true
         defer { syncing = false }
         do {
@@ -203,10 +212,17 @@ enum API {
             for o in updated {
                 let key = "state." + o.id
                 let old = UserDefaults.standard.string(forKey: key)
-                if orderNotices, let old = old, old != o.state, o.status != "pending" {
+                if orderNotices, let old = old, old != o.state, o.status != "pending", !(pushReady && UserDefaults.standard.bool(forKey: "pushOrder." + o.id)) {
                     let c = UNMutableNotificationContent()
                     c.title = "TOOT FRESH"
-                    c.body = o.label
+                    if o.stage == "ready" {
+                        c.body = "طلبك جاهز! صحتين وعافية، شكرًا لاختيارك توت فريش. بنستناك تزورنا قريب."
+                    } else if o.stage == "delivered" {
+                        c.body = "تم تسليم طلبك. صحتين وعافية، بنستناك مرة ثانية قريب!"
+                    } else if o.stage == "preparing", o.eta > 0 {
+                        let minutes = max(0, Int(ceil((o.eta / 1000 - Date().timeIntervalSince1970 - serverOffset) / 60)))
+                        c.body = minutes > 0 ? "تم قبول طلبك. مدة التجهيز المتبقية تقريبًا \(minutes) دقيقة. أهلًا وسهلًا فيك!" : "انتهى وقت التجهيز المتوقع — راجع حالة الطلب."
+                    } else { c.body = o.label }
                     c.sound = .default
                     c.userInfo = ["tab": "orders"]
                     try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: c, trigger: nil))
@@ -236,13 +252,25 @@ enum API {
         let a = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard n.count >= 2, p.range(of: #"^(07[0-9]{8}|\+9627[0-9]{8}|009627[0-9]{8})$"#, options: .regularExpression) != nil, area == "pickup" || a.count >= 5 else { error = "أدخل الاسم ورقم هاتف أردني والعنوان عند التوصيل"; return false }
         busy = true
-        var body: [String: Any] = ["items": cart.map { ["product": $0.product.id, "price": $0.variant.price, "qty": $0.quantity] }, "customer_name": n, "phone": p, "address": area == "pickup" ? "" : a, "area": area, "quoted_fee": fee, "quoted_subtotal": subtotal, "push_id": NSNull()]
+        if orderNotices && pushSubscriptionID == nil {
+            OneSignal.User.pushSubscription.optIn()
+            for _ in 0..<20 {
+                if pushSubscriptionID != nil { break }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                if Task.isCancelled { busy = false; return false }
+            }
+            guard pushSubscriptionID != nil else { busy = false; error = "لم يكتمل تسجيل إشعارات الجهاز. تحقق من الإنترنت والصلاحيات أو اختر المتابعة دون الإشعارات من إدارة التفعيل."; return false }
+        }
+        let subscription = pushSubscriptionID
+        pushReady = subscription != nil
+        var body: [String: Any] = ["items": cart.map { ["product": $0.product.id, "price": $0.variant.price, "qty": $0.quantity] }, "customer_name": n, "phone": p, "address": area == "pickup" ? "" : a, "area": area, "quoted_fee": fee, "quoted_subtotal": subtotal, "push_id": subscription.map { $0 as Any } ?? NSNull()]
         let signature = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         if requestID == nil || signature != requestSignature { requestID = UUID().uuidString.lowercased(); requestSignature = signature }
         body["id"] = requestID!
         do {
             _ = try await API.get("order", token: token, body: body)
             UserDefaults.standard.set("pending/", forKey: "state." + requestID!)
+            UserDefaults.standard.set(subscription != nil, forKey: "pushOrder." + requestID!)
             cart.removeAll(); requestID = nil; requestSignature = nil; busy = false
             await sync()
             return true
@@ -252,6 +280,8 @@ enum API {
         if value {
             orderNotices = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         } else { orderNotices = false }
+        if orderNotices { OneSignal.User.pushSubscription.optIn() } else { OneSignal.User.pushSubscription.optOut() }
+        pushReady = pushSubscriptionID != nil
         UserDefaults.standard.set(orderNotices, forKey: "orderNotices")
     }
 }

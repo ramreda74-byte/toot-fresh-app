@@ -1,18 +1,21 @@
 import SwiftUI
 import UIKit
 import UserNotifications
+import OneSignalFramework
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     let nearby = Nearby()
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        OneSignal.initialize("bc1f0643-2dfb-473f-ba92-950d01940805", withLaunchOptions: launchOptions)
+        if !UserDefaults.standard.bool(forKey: "orderNotices") { OneSignal.User.pushSubscription.optOut() }
         return true
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler handler: @escaping (UNNotificationPresentationOptions) -> Void) {
         handler([.banner, .sound, .list])
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completion: @escaping () -> Void) {
-        let tab = response.notification.request.content.userInfo["tab"] as? String ?? "menu"
+        let tab = response.notification.request.content.userInfo["tab"] as? String ?? "orders"
         UserDefaults.standard.set(tab, forKey: "requestedTab")
         NotificationCenter.default.post(name: .init("openTootTab"), object: tab)
         completion()
@@ -60,13 +63,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             Button("إعدادات الصلاحيات") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             Button("إلغاء", role: .cancel) {}
         } message: {
-            Text("تفعيل الكل يشمل تذكيرًا كل يومين ومراقبة الموقع الدقيق بالخلفية ضمن 150 مترًا دون إرساله للخادم. تنبيهات الطلبات في هذه النسخة تعمل عند تحديث التطبيق. " + nearby.status)
+            Text("تفعيل الكل يشمل تذكيرًا كل يومين ومراقبة الموقع الدقيق بالخلفية ضمن 150 مترًا دون إرساله للخادم. تنبيهات الطلبات تصل عبر الخادم عند اكتمال تسجيل الجهاز في OneSignal. " + nearby.status)
         }
         .alert("تفعيل الإشعارات", isPresented: $welcomeNotice) {
             Button("تفعيل كل الإشعارات") { Task { await enableAllNotices() } }
             Button("ليس الآن", role: .cancel) {}
         } message: {
-            Text("خليك قريب من توت فريش! فعّل تذكير اشتقنالك كل يومين وتنبيه الاقتراب ضمن 150 مترًا. اسمح بالإشعارات ثم اختر الموقع الدقيق والسماح دائمًا عند طلب النظام. لا نرسل موقعك للخادم، والتفعيل اختياري. تنبيهات الطلبات حاليًا عند تحديث التطبيق.")
+            Text("خليك قريب من توت فريش! فعّل تذكير اشتقنالك كل يومين وتنبيه الاقتراب ضمن 150 مترًا. اسمح بالإشعارات ثم اختر الموقع الدقيق والسماح دائمًا عند طلب النظام. لا نرسل موقعك للخادم، والتفعيل اختياري. تنبيهات الطلبات تصل عبر الخادم بعد تسجيل الجهاز.")
         }
         .task { if store.products.isEmpty { await store.load() } }
         .task(id: phase) {
@@ -196,6 +199,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 Text(store.stars == 5 ? "طلب المكافأة التالي وفق نظام المحل" : "كل طلب مؤكد يضيف نجمة")
                 Text(store.memberID.isEmpty ? "جارٍ تسجيل العضوية" : "عضوية " + store.memberID).font(.footnote)
             }
+            Section("حالة إشعارات الطلبات") {
+                Text(store.orderNotices ? (store.pushReady ? "الجهاز مسجل لاستقبال إشعارات الطلبات" : "بانتظار تسجيل الجهاز في خدمة الإشعارات") : "الإشعارات غير مفعلة").font(.footnote)
+            }
             Section("رأيك يهمنا") {
                 Text("شارك تجربتك على صفحة توت فريش الرسمية في Google Maps. اختر المراجعات ثم كتابة مراجعة. تقييمك اختياري ومستقل عن الطلبات وبطاقة الولاء.").font(.subheadline)
                 if let url = URL(string: "https://maps.app.goo.gl/W7uU8GSzWqeJCnQy9") {
@@ -204,7 +210,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     }.font(.headline)
                 }
             }
-            Section { Text("TOOT FRESH iOS • 2.1.6 Beta").font(.footnote); errorView }
+            Section { Text("TOOT FRESH iOS • 2.1.7 Beta").font(.footnote); errorView }
         }.navigationTitle("حسابي")
     }
     private func enableAllNotices() async {
