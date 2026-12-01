@@ -18,6 +18,17 @@ jobs:
           command -v xcodegen || brew install xcodegen
           cd ios
           xcodegen generate
+      - name: Export complete iOS Xcode source
+        run: |
+          cd ios
+          ditto -c -k --sequesterRsrc Sources TOOT-FRESH-iOS-Source-files.zip
+          zip -q -r TOOT-FRESH-iOS-Source-files.zip TootFresh.xcodeproj project.yml README.md
+          unzip -t TOOT-FRESH-iOS-Source-files.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TOOT-FRESH-iOS-Xcode-Source-2.1.6
+          path: ios/TOOT-FRESH-iOS-Source-files.zip
+          if-no-files-found: error
       - name: Build iOS simulator app
         run: |
           xcodebuild -project ios/TootFresh.xcodeproj -scheme TootFresh -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build

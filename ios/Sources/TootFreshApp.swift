@@ -197,12 +197,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 Text(store.memberID.isEmpty ? "جارٍ تسجيل العضوية" : "عضوية " + store.memberID).font(.footnote)
             }
             Section("رأيك يهمنا") {
-                Text("قيّم تجربتك مع توت فريش على Google.")
+                Text("شارك تجربتك على صفحة توت فريش الرسمية في Google Maps. اختر المراجعات ثم كتابة مراجعة. تقييمك اختياري ومستقل عن الطلبات وبطاقة الولاء.").font(.subheadline)
                 if let url = URL(string: "https://maps.app.goo.gl/W7uU8GSzWqeJCnQy9") {
-                    Link("قيّمنا على Google", destination: url)
+                    Link(destination: url) {
+                        Label("قيّمنا على Google Maps", systemImage: "star.bubble")
+                    }.font(.headline)
                 }
             }
-            Section { Text("TOOT FRESH iOS • 2.0.2 Beta").font(.footnote); errorView }
+            Section { Text("TOOT FRESH iOS • 2.1.6 Beta").font(.footnote); errorView }
         }.navigationTitle("حسابي")
     }
     private func enableAllNotices() async {
