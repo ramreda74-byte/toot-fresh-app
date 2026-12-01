@@ -6,6 +6,7 @@ on:
       - 'test/toot-fresh-2.1.9'
     paths:
       - '.github/workflows/android-signed.yml'
+      - 'android/**'
 permissions:
   contents: read
 jobs:
@@ -65,6 +66,8 @@ jobs:
           "$bt/apksigner" sign --ks "$work/release.p12" --ks-type PKCS12 --ks-key-alias "$alias" --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out dist/TOOT-FRESH-signed.apk "$work/aligned.apk"
           "$bt/apksigner" verify --verbose --print-certs dist/TOOT-FRESH-signed.apk
           "$bt/zipalign" -c -p 4 dist/TOOT-FRESH-signed.apk
+          "$bt/aapt" dump badging dist/TOOT-FRESH-signed.apk | head -n 1 > dist/APK-INFO.txt
+          grep -q "name='jo.tootfresh.nearby'" dist/APK-INFO.txt
           sha256sum dist/TOOT-FRESH-signed.apk > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
