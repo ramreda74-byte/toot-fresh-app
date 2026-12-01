@@ -2,8 +2,12 @@ package jo.tootfresh.nearby;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.onesignal.OneSignal;
+import com.google.android.gms.common.GoogleApiAvailability;
+import com.google.android.gms.common.ConnectionResult;
 import org.json.JSONObject;
 final class PushBridge {
+ private static long lastRetry=0;
+ static void retryIfNeeded(Context c){long now=android.os.SystemClock.elapsedRealtime();if(wanted(c)&&id(c).isEmpty()&&(lastRetry==0||now-lastRetry>=15000)){lastRetry=now;apply(c);}}
  static boolean wanted(Context c){return StoreApi.prefs(c).getBoolean("order_notices",false)&&Nearby.notices(c);}
  static void apply(Context c){
   try {
@@ -28,7 +32,12 @@ final class PushBridge {
  static String status(Context c){
   if(!wanted(c))return "الإشعارات غير مفعّلة";
   String id=id(c);
-  if(id.isEmpty())return "بانتظار تسجيل الجهاز في خدمة الإشعارات";
+  if(id.isEmpty()){
+   int gms=GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(c);
+   if(gms!=ConnectionResult.SUCCESS)return "إذن الإشعارات مفعّل؛ خدمات Google Play غير جاهزة (رمز "+gms+"). يمكنك الطلب ومتابعة حالته، لكن التنبيهات الفورية غير مضمونة.";
+   try{String token=OneSignal.getUser().getPushSubscription().getToken();String sub=OneSignal.getUser().getPushSubscription().getId();if(token==null||token.isEmpty())return "إذن الإشعارات مفعّل؛ بانتظار رمز FCM من خدمة الإشعارات. الطلب متاح.";if(sub==null||sub.isEmpty())return "رمز FCM متاح؛ بانتظار معرّف اشتراك OneSignal. الطلب متاح.";}catch(Exception ignored){}
+   return "بانتظار اكتمال اشتراك OneSignal. الطلب متاح، مع متابعة احتياطية للحالة.";
+  }
   return "الجهاز جاهز لدى OneSignal — يُربط بالطلب عند الإرسال. يلزم اختبار وصول الإشعار.";
  }
 }
