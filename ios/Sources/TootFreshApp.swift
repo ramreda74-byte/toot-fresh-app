@@ -160,8 +160,27 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
         }.navigationTitle("طلباتي").refreshable { await store.sync() }
     }
+    func openReview() {
+        if let url = URL(string: "https://search.google.com/local/writereview?placeid=ChIJ09eOTQD1GxURxpyX5MRzoUA") { UIApplication.shared.open(url) }
+    }
     var account: some View {
         Form {
+            Section("رأيك يهمنا") {
+                Text("شاركنا تجربتك مع توت فريش")
+                HStack {
+                    ForEach(1...5, id: \.self) { rating in
+                        Button { openReview() } label: {
+                            Image(systemName: "star.fill")
+                                .font(.title)
+                                .foregroundStyle(.orange)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("فتح تقييم Google — " + String(rating) + " نجوم")
+                    }
+                }.environment(\.layoutDirection, .leftToRight)
+                Button("قيّمنا على Google") { openReview() }
+            }
             Section("بطاقة الولاء") {
                 HStack { ForEach(0..<5, id: \.self) { i in Image(systemName: i < store.stars ? "star.fill" : "star").foregroundStyle(.orange).font(.title) } }
                 Text(String(store.stars) + " / 5 نجوم")
