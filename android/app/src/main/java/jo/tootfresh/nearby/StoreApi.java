@@ -38,8 +38,20 @@ final class StoreApi {
   ArrayList<Product> products=new ArrayList<>();
   ArrayList<String[]> photos=new ArrayList<>();
  }
- static Catalog catalog()throws Exception{
-  Document d=Jsoup.connect(ROOT).timeout(20000).maxBodySize(8*1024*1024).get();Catalog out=new Catalog();
+ static Catalog cachedCatalog(Context c)throws Exception{
+  File file=new File(c.getFilesDir(),"menu-cache.html");
+  return parseCatalog(Jsoup.parse(file,"UTF-8",ROOT));
+ }
+ static Catalog catalog(Context c)throws Exception{
+  Document d=Jsoup.connect(ROOT).timeout(20000).maxBodySize(8*1024*1024).get();
+  Catalog result=parseCatalog(d);
+  android.util.AtomicFile file=new android.util.AtomicFile(new File(c.getFilesDir(),"menu-cache.html"));
+  FileOutputStream stream=null;
+  try{stream=file.startWrite();stream.write(d.outerHtml().getBytes(StandardCharsets.UTF_8));file.finishWrite(stream);}catch(IOException e){if(stream!=null)file.failWrite(stream);android.util.Log.w("TOOT-CACHE","Menu cache write failed",e);}
+  return result;
+ }
+ static Catalog parseCatalog(Document d)throws Exception{
+  Catalog out=new Catalog();
   for(Element el:d.select(".tf-product-actions[data-product][data-name]")){
    String group="أصناف توت فريش";
    for(Element a:el.parents()){
