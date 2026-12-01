@@ -36,7 +36,7 @@ jobs:
           APP=ios/device-build/Build/Products/Release-iphoneos/TootFresh.app
           test -f "$APP/TootFresh"
           file "$APP/TootFresh"
-          lipo -verify_arch arm64 "$APP/TootFresh"
+          lipo "$APP/TootFresh" -verify_arch arm64
           mkdir -p ios/package/Payload
           ditto "$APP" ios/package/Payload/TootFresh.app
           cd ios/package
