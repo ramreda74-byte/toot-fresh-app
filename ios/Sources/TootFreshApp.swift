@@ -33,6 +33,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @Environment(\.scenePhase) var phase
     @State private var tab = 0
     @State private var search = ""
+    @State private var expandedGroup: String? = nil
+    func menuGroup(_ p: Product) -> String {
+        let n = p.name.lowercased()
+        if ["وافل", "وفل", "كريب", "بان كيك", "بانكيك", "كيك", "حلويات", "waffle", "crepe", "pancake", "cake"].contains(where: { n.contains($0) }) { return "الحلويات" }
+        if ["قهوة", "إسبريسو", "اسبريسو", "لاتيه", "كابتشينو", "موكا", "امريكانو", "أمريكانو", "coffee", "espresso", "latte", "cappuccino"].contains(where: { n.contains($0) }) { return "القهوة" }
+        if ["عصير", "عصائر", "كوكتيل", "سموذي", "ميلك شيك", "موهيتو", "فرابيه", "juice", "smoothie", "cocktail", "shake"].contains(where: { n.contains($0) }) { return "العصائر والمشروبات" }
+        if ["آيس", "ايس", "بوظة", "ice cream"].contains(where: { n.contains($0) }) { return "الآيس كريم" }
+        return "أصناف أخرى"
+    }
+    var menuGroups: [String] { [ "الحلويات", "القهوة", "العصائر والمشروبات", "الآيس كريم", "أصناف أخرى" ].filter { group in store.products.contains { menuGroup($0) == group && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) } } }
     @State private var consent = false
     @State private var confirmation = false
     @State private var welcome = ""
@@ -93,8 +103,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     Button("إعادة تحميل المنيو") { Task { await store.load() } }
                 }
             }
-            Section("الأصناف") {
-                ForEach(store.products.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { p in
+            ForEach(menuGroups, id: \.self) { group in
+                Section {
+                    Button { expandedGroup = expandedGroup == group ? nil : group } label: {
+                        HStack { Text(group).font(.headline); Spacer(); Image(systemName: expandedGroup == group || !search.isEmpty ? "chevron.up" : "chevron.down") }
+                    }.buttonStyle(.plain)
+                    if expandedGroup == group || !search.isEmpty {
+                    ForEach(store.products.filter { menuGroup($0) == group && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }) { p in
                     HStack {
                         VStack(alignment: .leading) {
                             Text(p.name).font(.headline)
@@ -108,6 +123,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                         } label: { Image(systemName: "plus.circle.fill").font(.title2).accessibilityLabel("إضافة " + p.name) }
                         .disabled(store.busy)
                     }.padding(.vertical, 5)
+                    }
+                    }
                 }
             }
         }
@@ -166,6 +183,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     Text(o.label).font(.headline).foregroundStyle(accent)
                     Text("#" + String(o.id.prefix(8)) + " • " + API.money(o.total)).font(.subheadline)
                     ForEach(Array(o.items.enumerated()), id: \.offset) { pair in Text(pair.element).font(.footnote) }
+                    if !o.destination.isEmpty { LabeledContent("طريقة الاستلام / المنطقة", value: o.destination) }
+                    if !o.deliveryAddress.isEmpty { LabeledContent("العنوان", value: o.deliveryAddress) }
+                    if let fee = o.deliveryFee {
+                        LabeledContent("الأصناف بعد الخصم", value: API.money(o.total - fee))
+                        LabeledContent("التوصيل", value: API.money(fee))
+                    }
+                    LabeledContent("الإجمالي", value: API.money(o.total))
                     if o.stage == "preparing" && o.eta > 0 {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             let remaining = max(0, Int(o.eta / 1000 - context.date.timeIntervalSince1970 - store.serverOffset))
