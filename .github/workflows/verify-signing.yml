@@ -1,0 +1,40 @@
+name: Verify Android signing key
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify-signing.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify private signing key without exposing secrets
+        shell: bash
+        env:
+          SIGNING_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SIGNING_BASE64" || { echo 'Missing keystore secret'; exit 1; }
+          test -n "$SIGNING_PASSWORD" || { echo 'Missing password secret'; exit 1; }
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '%s' "$SIGNING_BASE64" | base64 --decode > "$work/release.p12"
+          keytool -J-Duser.language=en -list -v -storetype PKCS12 -keystore "$work/release.p12" -storepass:env SIGNING_PASSWORD > "$work/keyinfo"
+          grep -q 'PrivateKeyEntry' "$work/keyinfo"
+          alias=$(sed -n 's/^Alias name: //p' "$work/keyinfo" | head -1)
+          test -n "$alias"
+          printf 'Signing verification\n' > "$work/test.txt"
+          jar cf "$work/test.jar" -C "$work" test.txt
+          jarsigner -keystore "$work/release.p12" -storetype PKCS12 -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD "$work/test.jar" "$alias" > /dev/null
+          jarsigner -verify "$work/test.jar" > "$work/verify"
+          grep -q 'jar verified' "$work/verify"
+          echo 'Signing key successfully used to sign and verify a test file.'
