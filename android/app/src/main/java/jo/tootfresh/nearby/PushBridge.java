@@ -21,18 +21,14 @@ final class PushBridge {
  }
  static Object orderID(Context c){String id=id(c);return id.isEmpty()?JSONObject.NULL:id;}
  static synchronized void sync(Context c,String token){
-  String id=id(c);SharedPreferences p=StoreApi.prefs(c);
-  if(wanted(c)&&id.isEmpty())return;
-  if(id.equals(p.getString("registered_push_id","__unknown__")))return;
-  try {
-   StoreApi.request("push",token,StoreApi.obj("id",id.isEmpty()?JSONObject.NULL:id));
-   p.edit().putString("registered_push_id",id).apply();
-  }catch(Exception e){android.util.Log.w("TOOT-PUSH","Server subscription registration failed",e);}
+  // The existing Pages API accepts the customer's subscription ID on the order itself.
+  // /api/push rejects non-null IDs and is not a customer registration endpoint.
+  // Do not report a successful server registration based on that endpoint.
  }
  static String status(Context c){
   if(!wanted(c))return "الإشعارات غير مفعّلة";
   String id=id(c);
   if(id.isEmpty())return "بانتظار تسجيل الجهاز في خدمة الإشعارات";
-  return id.equals(StoreApi.prefs(c).getString("registered_push_id",""))?"تم تسجيل الجهاز لدى الخادم — يلزم اختبار وصول إشعار":"بانتظار ربط الجهاز بالخادم";
+  return "الجهاز جاهز لدى OneSignal — يُربط بالطلب عند الإرسال. يلزم اختبار وصول الإشعار.";
  }
 }
