@@ -12,6 +12,7 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let regionID = "toot-fresh-150"
     private var coordinate: CLLocationCoordinate2D?
     private var enabling = false
+    private var requestAlwaysAfterForeground = false
     override init() {
         super.init()
         manager.delegate = self
@@ -36,9 +37,11 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
             defaults.set(true, forKey: "nearbyOptIn")
             switch manager.authorizationStatus {
             case .notDetermined:
-                status = "اسمح بالموقع أثناء الاستخدام أولًا"
+                status = "اسمح بالموقع أثناء الاستخدام أولًا، ثم اختر السماح دائمًا"
+                requestAlwaysAfterForeground = true
                 manager.requestWhenInUseAuthorization()
             case .authorizedWhenInUse:
+                requestAlwaysAfterForeground = false
                 status = "يلزم السماح بالموقع دائمًا"
                 manager.requestAlwaysAuthorization()
             case .authorizedAlways: register()
@@ -59,6 +62,7 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
     func disable() {
         defaults.set(false, forKey: "nearbyOptIn")
         for region in manager.monitoredRegions where region.identifier == regionID { manager.stopMonitoring(for: region) }
+        requestAlwaysAfterForeground = false
         active = false; coordinate = nil; status = "غير مفعّل"
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["nearby-enter"])
     }
@@ -70,8 +74,15 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
             else { active = manager.monitoredRegions.contains { $0.identifier == regionID }; status = active ? "مفعّل — نطاق 150 مترًا" : "أعد تفعيل التنبيه" }
         case .authorizedWhenInUse:
             active = false
-            status = "اضغط تفعيل مرة أخرى واسمح بالموقع دائمًا"
+            if requestAlwaysAfterForeground {
+                requestAlwaysAfterForeground = false
+                status = "يلزم السماح بالموقع دائمًا"
+                manager.requestAlwaysAuthorization()
+            } else {
+                status = "اختر السماح دائمًا من إعدادات الموقع إذا لم يظهر الطلب"
+            }
         case .denied, .restricted:
+            requestAlwaysAfterForeground = false
             active = false; status = "إذن الموقع غير متاح"
         default: break
         }

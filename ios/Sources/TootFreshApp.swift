@@ -34,6 +34,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @State private var tab = 0
     @State private var search = ""
     @State private var consent = false
+    @State private var welcomeNotice = false
+    @AppStorage("unifiedNoticeIntroV1") private var welcomeSeen = false
     @AppStorage("marketingNotices") private var marketingNotices = false
     @State private var confirmation = false
     let accent = Color(red: 0.40, green: 0.11, blue: 0.33)
@@ -52,13 +54,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }.buttonStyle(.borderedProminent).padding(.horizontal).background(.regularMaterial)
         }
         .confirmationDialog("إشعارات توت فريش", isPresented: $consent, titleVisibility: .visible) {
-            Button("تفعيل الكل") { Task { await enableAllNotices() } }
+            Button("تفعيل كل الإشعارات") { Task { await enableAllNotices() } }
             Button("الطلبات فقط") { disableMarketing(); Task { await store.toggleNotices(true) } }
             Button("إيقاف الكل", role: .destructive) { disableMarketing(); Task { await store.toggleNotices(false) } }
             Button("إعدادات الصلاحيات") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             Button("إلغاء", role: .cancel) {}
         } message: {
             Text("تفعيل الكل يشمل تذكيرًا كل يومين ومراقبة الموقع الدقيق بالخلفية ضمن 150 مترًا دون إرساله للخادم. تنبيهات الطلبات في هذه النسخة تعمل عند تحديث التطبيق. " + nearby.status)
+        }
+        .alert("تفعيل الإشعارات", isPresented: $welcomeNotice) {
+            Button("تفعيل كل الإشعارات") { Task { await enableAllNotices() } }
+            Button("ليس الآن", role: .cancel) {}
+        } message: {
+            Text("خليك قريب من توت فريش! فعّل تذكير اشتقنالك كل يومين وتنبيه الاقتراب ضمن 150 مترًا. اسمح بالإشعارات ثم اختر الموقع الدقيق والسماح دائمًا عند طلب النظام. لا نرسل موقعك للخادم، والتفعيل اختياري. تنبيهات الطلبات حاليًا عند تحديث التطبيق.")
         }
         .task { if store.products.isEmpty { await store.load() } }
         .task(id: phase) {
@@ -69,6 +77,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
         }
         .onAppear {
+            if !welcomeSeen {
+                welcomeSeen = true
+                if !(store.orderNotices && marketingNotices && nearby.active) { welcomeNotice = true }
+            }
             if let t = UserDefaults.standard.string(forKey: "requestedTab") { tab = t == "orders" ? 2 : 0; UserDefaults.standard.removeObject(forKey: "requestedTab") }
         }
         .onReceive(NotificationCenter.default.publisher(for: .init("openTootTab"))) { n in
@@ -190,7 +202,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     Link("قيّمنا على Google", destination: url)
                 }
             }
-            Section { Text("TOOT FRESH iOS • 2.0.1 Beta").font(.footnote); errorView }
+            Section { Text("TOOT FRESH iOS • 2.0.2 Beta").font(.footnote); errorView }
         }.navigationTitle("حسابي")
     }
     private func enableAllNotices() async {
