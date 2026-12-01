@@ -10,8 +10,8 @@ public class ReminderWorker extends Worker {
   StoreApi.prefs(c).edit().putBoolean("marketing_notices",on).apply();
   WorkManager wm=WorkManager.getInstance(c);
   if(!on){wm.cancelUniqueWork(WORK);c.getSystemService(NotificationManager.class).cancel(303);return;}
-  PeriodicWorkRequest req=new PeriodicWorkRequest.Builder(ReminderWorker.class,3,TimeUnit.DAYS).setInitialDelay(3,TimeUnit.DAYS).build();
-  wm.enqueueUniquePeriodicWork(WORK,ExistingPeriodicWorkPolicy.KEEP,req);
+  PeriodicWorkRequest req=new PeriodicWorkRequest.Builder(ReminderWorker.class,2,TimeUnit.DAYS).setInitialDelay(2,TimeUnit.DAYS).build();
+  wm.enqueueUniquePeriodicWork(WORK,ExistingPeriodicWorkPolicy.UPDATE,req);
  }
  @Override public Result doWork(){
   Context c=getApplicationContext();

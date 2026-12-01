@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             Button("إعدادات الصلاحيات") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             Button("إلغاء", role: .cancel) {}
         } message: {
-            Text("تفعيل الكل يشمل تذكيرًا كل ثلاثة أيام ومراقبة الموقع الدقيق بالخلفية ضمن 150 مترًا دون إرساله للخادم. تنبيهات الطلبات في هذه النسخة تعمل عند تحديث التطبيق. " + nearby.status)
+            Text("تفعيل الكل يشمل تذكيرًا كل يومين ومراقبة الموقع الدقيق بالخلفية ضمن 150 مترًا دون إرساله للخادم. تنبيهات الطلبات في هذه النسخة تعمل عند تحديث التطبيق. " + nearby.status)
         }
         .task { if store.products.isEmpty { await store.load() } }
         .task(id: phase) {
@@ -201,7 +201,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         content.body = "حلّي يومك مع توت فريش. بنستناك!"
         content.sound = .default
         content.userInfo = ["tab": "menu"]
-        let request = UNNotificationRequest(identifier: "toot-reminder-3-days", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3 * 24 * 60 * 60, repeats: true))
+        let request = UNNotificationRequest(identifier: "toot-reminder-3-days", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2 * 24 * 60 * 60, repeats: true))
         do {
             try await UNUserNotificationCenter.current().add(request)
             marketingNotices = true

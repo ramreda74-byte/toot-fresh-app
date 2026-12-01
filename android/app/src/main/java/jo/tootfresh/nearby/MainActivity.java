@@ -96,7 +96,7 @@ public class MainActivity extends Activity{
  }
  void notificationOptions(){
   String status=PushBridge.status(this)+"\n"+(Nearby.enabled(this)&&Nearby.foreground(this)&&Nearby.background(this)&&Nearby.prefs(this).getBoolean("registered",false)?"تنبيه الاقتراب مفعّل":"تنبيه الاقتراب غير مفعّل");
-  new AlertDialog.Builder(this).setTitle("إشعارات توت فريش").setMessage("اختر إشعارات الطلبات فقط أو جميع التنبيهات، بما فيها تذكير كل ثلاثة أيام والموقع الدقيق بالخلفية ضمن 150 مترًا. لا نرسل موقعك للخادم.\n\n"+status)
+  new AlertDialog.Builder(this).setTitle("إشعارات توت فريش").setMessage("اختر إشعارات الطلبات فقط أو جميع التنبيهات، بما فيها تذكير كل يومين والموقع الدقيق بالخلفية ضمن 150 مترًا. لا نرسل موقعك للخادم.\n\n"+status)
    .setPositiveButton("تفعيل الكل",(d,w)->{if(Nearby.notices(this))enableAllNotices();else requestNotification(15,"all");})
    .setNeutralButton("الطلبات فقط",(d,w)->{disableMarketing();enableOrderNotices();})
    .setNegativeButton("إيقاف الكل",(d,w)->{disableMarketing();setOrderNotices(false);}).show();
