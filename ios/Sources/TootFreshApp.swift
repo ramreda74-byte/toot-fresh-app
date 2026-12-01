@@ -119,9 +119,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 Section("بيانات الطلب") {
                     TextField("الاسم", text: $store.name).textContentType(.name)
                     TextField("رقم الهاتف", text: $store.phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
-                    Picker("منطقة الاستلام", selection: $store.area) {
+                    Picker("طريقة الاستلام / منطقة التوصيل", selection: $store.area) {
                         ForEach(store.areas) { a in Text(a.name + " — " + API.money(a.fee)).tag(a.id) }
-                    }
+                    }.pickerStyle(.menu)
                     if store.area != "pickup" { TextField("العنوان وأقرب معلم", text: $store.address) }
                 }.disabled(store.busy)
                 Section("الإجمالي") {
