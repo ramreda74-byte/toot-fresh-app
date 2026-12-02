@@ -54,7 +54,7 @@ jobs:
           cat "$RUNNER_TEMP/toot-signature.txt"
           grep -F "Signer #1 certificate SHA-256 digest: 14e681fca9e28910ed2fff53c0b872b66df010c1c3dc3c06f875575f2a7d63f9" "$RUNNER_TEMP/toot-signature.txt"
           "$BT/aapt" dump badging signed/TOOT-FRESH-V28-Android-STAGING.apk > "$RUNNER_TEMP/toot-badging.txt"
-          grep -F "package: name='jo.tootfresh.nearby.staging' versionCode='225' versionName='2.2.5-staging'" "$RUNNER_TEMP/toot-badging.txt"
+          grep -F "package: name='jo.tootfresh.nearby.staging' versionCode='226' versionName='2.2.6-staging'" "$RUNNER_TEMP/toot-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: TOOT-FRESH-V28-STAGING-SIGNED
@@ -66,4 +66,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create android-v28-staging signed/TOOT-FRESH-V28-Android-STAGING.apk --target "$GITHUB_SHA" --prerelease --title "TOOT FRESH Android V28 — STAGING" --notes "Isolated staging test APK. Not a production release. Requires V28 web adapter for native notifications and a configured staging OneSignal service. Do not distribute to actual customers before testing." 
+          gh release create android-v28-staging-r2 signed/TOOT-FRESH-V28-Android-STAGING.apk --target "$GITHUB_SHA" --prerelease --title "TOOT FRESH Android V28 — STAGING" --notes "Isolated staging test APK. Not a production release. Requires V28 web adapter for native notifications and a configured staging OneSignal service. Do not distribute to actual customers before testing." 
