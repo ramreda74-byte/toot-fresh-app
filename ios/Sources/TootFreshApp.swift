@@ -33,7 +33,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @Environment(\.scenePhase) var phase
     @State private var tab = 0
     @State private var search = ""
-    @State private var consent = false
+    @State private var noticePrompt = false
+    @State private var privacy = false
     @State private var confirmation = false
     let accent = Color(red: 0.40, green: 0.11, blue: 0.33)
     var body: some View {
@@ -53,7 +54,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
         }
         .onAppear {
+            if !UserDefaults.standard.bool(forKey: "allNoticePrompt223") {
+                UserDefaults.standard.set(true, forKey: "allNoticePrompt223")
+                noticePrompt = true
+            }
             if let t = UserDefaults.standard.string(forKey: "requestedTab") { tab = t == "orders" ? 2 : 0; UserDefaults.standard.removeObject(forKey: "requestedTab") }
+        }
+        .alert("تفعيل الإشعارات", isPresented: $noticePrompt) {
+            Button("تفعيل") { Task { await enableNotices() } }
+            Button("ليس الآن", role: .cancel) {}
+        } message: {
+            Text("فعّل إشعارات الطلب وتذكير اشتقنالك كل يومين وتنبيه القرب ضمن 150 مترًا. الموقع في الخلفية اختياري ولا يُرسل إلى الخادم. إشعارات الطلب في نسخة iPhone التجريبية تعمل عند تحديث التطبيق فقط.")
         }
         .onReceive(NotificationCenter.default.publisher(for: .init("openTootTab"))) { n in
             tab = n.object as? String == "orders" ? 2 : 0
@@ -168,23 +179,38 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 Text(store.stars == 5 ? "طلب المكافأة التالي وفق نظام المحل" : "كل طلب مؤكد يضيف نجمة")
                 Text(store.memberID.isEmpty ? "جارٍ تسجيل العضوية" : "عضوية " + store.memberID).font(.footnote)
             }
-            Section("تنبيهات الطلبات") {
-                Toggle("تنبيهات حالة الطلب", isOn: Binding(get: { store.orderNotices }, set: { value in Task { await store.toggleNotices(value) } }))
-                Text("تعمل تنبيهات الطلبات عند تحديث الحالة داخل التطبيق. الإرسال الفوري بالخلفية غير متاح في هذه النسخة.").font(.footnote)
+            Section {
+                Button("إعدادات الخصوصية") { privacy = true }
+                Text("TOOT FRESH iOS • 2.2.3 Beta").font(.footnote)
+                errorView
             }
-            Section("توت فريش قريب منك") {
-                Text(nearby.status).foregroundStyle(nearby.active ? Color.green : Color.secondary)
-                Text("اختياري: مراقبة دخول نطاق 150 مترًا من المحل على الجهاز، حتى عند إغلاق التطبيق بشكل عادي. لا يُرسل موقعك إلى الخادم.").font(.footnote)
-                Button("تفعيل تنبيه الاقتراب") { consent = true }
-                Button("إيقاف تنبيه الاقتراب", role: .destructive) { nearby.disable() }
-                Button("اختبار إشعار الاقتراب") { Task { await nearby.test() } }
-                Button("إعدادات الصلاحيات") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
-            }
-            Section { Text("TOOT FRESH iOS • 2.0.0 Beta").font(.footnote); errorView }
         }.navigationTitle("حسابي")
-        .alert("تفعيل تنبيه اختياري", isPresented: $consent) {
-            Button("ليس الآن", role: .cancel) {}
-            Button("موافق") { Task { await nearby.enable() } }
-        } message: { Text("أوافق على استخدام الموقع الدقيق في الخلفية لإرسال تذكير تسويقي عند الاقتراب من المحل. يمكنني إيقافه في أي وقت.") }
+        .confirmationDialog("إعدادات الخصوصية", isPresented: $privacy, titleVisibility: .visible) {
+            Button("تفعيل الإشعارات") { noticePrompt = true }
+            Button("إيقاف التذكيرات وتنبيه القرب", role: .destructive) {
+                nearby.disable()
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["toot-visit-reminder"])
+            }
+            Button("صلاحيات الهاتف") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button("إغلاق", role: .cancel) {}
+        }
+    }
+    private func enableNotices() async {
+        await store.toggleNotices(true)
+        guard store.orderNotices else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "TOOT FRESH — اشتقنالك"
+        content.body = "اشتقنالك! توت فريش بانتظارك، نوّرنا اليوم."
+        content.sound = .default
+        content.userInfo = ["tab": "menu"]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 48 * 3600, repeats: true)
+        let center = UNUserNotificationCenter.current()
+        let existing = await center.pendingNotificationRequests()
+        if !existing.contains(where: { $0.identifier == "toot-visit-reminder" }) {
+            try? await center.add(UNNotificationRequest(identifier: "toot-visit-reminder", content: content, trigger: trigger))
+        }
+        await nearby.enable()
     }
 }
