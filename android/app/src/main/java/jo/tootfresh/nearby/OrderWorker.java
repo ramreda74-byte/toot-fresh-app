@@ -47,9 +47,11 @@ public class OrderWorker extends Worker{
    boolean preparing=o.optString("status").equals("approved")&&stage.equals("preparing")&&eta>0;
    long remaining=preparing?Math.max(0,eta-now):0;
    String code=o.optString("status")+"/"+stage+(preparing?"/"+eta+(remaining==0?"/elapsed":""):"");
-   String key="orderstate-"+id,old=p.getString(key,"");edit.putString(key,code);
-   if(old.equals(code)||o.optString("status").equals("pending"))continue;
-   if(old.isEmpty()&&!preparing)continue;
+   String key="orderstate-"+id,old=p.getString(key,"");
+   if(o.optString("status").equals("pending")){edit.putString(key,code);continue;}
+   boolean active=false;for(android.service.notification.StatusBarNotification notice:n.getActiveNotifications()){if(notice.getId()==id.hashCode()&&CHANNEL.equals(notice.getNotification().getChannelId())){active=true;break;}}
+   if(old.equals(code)&&(!preparing||remaining==0||active))continue;
+   if(old.isEmpty()&&!preparing){edit.putString(key,code);continue;}
    Intent intent=new Intent(c,MainActivity.class).putExtra("open_orders",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
    PendingIntent pi=PendingIntent.getActivity(c,id.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
    Notification.Builder b=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notice).setContentTitle("TOOT FRESH").setContentText(state).setContentIntent(pi).setOnlyAlertOnce(true).setAutoCancel(true);
@@ -62,7 +64,7 @@ public class OrderWorker extends Worker{
     if(!preparing)WorkManager.getInstance(c).cancelUniqueWork("toot-eta-"+id);
     b.setOnlyAlertOnce(false);
    }
-   n.notify(id.hashCode(),b.build());
+   try{n.notify(id.hashCode(),b.build());edit.putString(key,code);}catch(SecurityException e){android.util.Log.w("TOOT-ORDER","Notification permission missing",e);}
   }
   edit.apply();
  }
