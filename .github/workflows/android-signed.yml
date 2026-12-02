@@ -1,6 +1,9 @@
 name: Build permanently signed Android APK
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/build-2-2-4
 permissions:
   contents: read
 jobs:
@@ -20,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=$(sed -nE "s/.*versionName[[:space:]]+['\"]([0-9]+\.[0-9]+\.[0-9]+)['\"].*/\1/p" android/app/build.gradle | head -1)
+          version=$(sed -nE "s/.*versionName[[:space:]]+['"]([0-9]+\.[0-9]+\.[0-9]+)['"].*/\1/p" android/app/build.gradle | head -1)
           test -n "$version"
           if [[ "$version" == '2.1.8' || "$(printf '%s\n' '2.1.8' "$version" | sort -V | tail -1)" != "$version" ]]; then
             echo 'Source must be reconciled with version 2.1.8 and assigned a newer version before building.'; exit 1
