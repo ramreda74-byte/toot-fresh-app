@@ -12,6 +12,7 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let regionID = "toot-fresh-150"
     private var coordinate: CLLocationCoordinate2D?
     private var enabling = false
+    private var awaitingAlways = false
     override init() {
         super.init()
         manager.delegate = self
@@ -37,6 +38,7 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
             switch manager.authorizationStatus {
             case .notDetermined:
                 status = "اسمح بالموقع أثناء الاستخدام أولًا"
+                awaitingAlways = true
                 manager.requestWhenInUseAuthorization()
             case .authorizedWhenInUse:
                 status = "يلزم السماح بالموقع دائمًا"
@@ -59,7 +61,7 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
     func disable() {
         defaults.set(false, forKey: "nearbyOptIn")
         for region in manager.monitoredRegions where region.identifier == regionID { manager.stopMonitoring(for: region) }
-        active = false; coordinate = nil; status = "غير مفعّل"
+        active = false; coordinate = nil; awaitingAlways = false; status = "غير مفعّل"
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["nearby-enter"])
     }
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -70,7 +72,11 @@ final class Nearby: NSObject, ObservableObject, CLLocationManagerDelegate {
             else { active = manager.monitoredRegions.contains { $0.identifier == regionID }; status = active ? "مفعّل — نطاق 150 مترًا" : "أعد تفعيل التنبيه" }
         case .authorizedWhenInUse:
             active = false
-            status = "اضغط تفعيل مرة أخرى واسمح بالموقع دائمًا"
+            status = "اسمح بالموقع دائمًا أو أعد التفعيل من إعدادات الخصوصية"
+            if awaitingAlways {
+                awaitingAlways = false
+                manager.requestAlwaysAuthorization()
+            }
         case .denied, .restricted:
             active = false; status = "إذن الموقع غير متاح"
         default: break
