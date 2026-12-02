@@ -8,7 +8,7 @@ import android.os.Build;
 import com.google.android.gms.location.*;
 import com.google.android.gms.tasks.Task;
 final class Nearby {
- static final String MENU="https://toot-fresh-menu.pages.dev/", ID="toot-fresh-150", CHANNEL="toot-nearby";
+ static final String MENU="https://toot-fresh-luxury-test.pages.dev/", ID="toot-fresh-150", CHANNEL="toot-nearby";
 
  static final float RADIUS=150f;
  static final long COOLDOWN=6*60*60*1000L;

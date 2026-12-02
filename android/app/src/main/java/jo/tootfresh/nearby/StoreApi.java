@@ -9,12 +9,12 @@ import java.util.*;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.*;
 final class StoreApi {
- static final String ROOT="https://toot-fresh-menu.pages.dev/";
+ static final String ROOT="https://toot-fresh-luxury-test.pages.dev/";
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("store-v2",0);}
  static String token(Context c){return prefs(c).getString("token","");}
  static JSONObject request(String path,String token,JSONObject data)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(ROOT+"api/"+path).openConnection();
-  c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setUseCaches(false);c.setRequestProperty("Accept","application/json");
+  c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setUseCaches(false);c.setRequestProperty("Accept","application/json");
   if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);
   try{
    if(data!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream o=c.getOutputStream()){o.write(data.toString().getBytes(StandardCharsets.UTF_8));}}

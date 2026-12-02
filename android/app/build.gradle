@@ -2,10 +2,11 @@ plugins { id 'com.android.application' }
 android {
  namespace 'jo.tootfresh.nearby'
  compileSdk 35
- defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 222; versionName '2.2.2' }
+ defaultConfig { applicationId 'jo.tootfresh.nearby.staging'; minSdk 26; targetSdk 35; versionCode 224; versionName '2.2.4-staging' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
+ implementation 'androidx.webkit:webkit:1.12.1'
  implementation 'com.onesignal:OneSignal:5.9.9'
  implementation 'com.google.android.gms:play-services-location:21.3.0'
  implementation 'androidx.work:work-runtime:2.9.1'
