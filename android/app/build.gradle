@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'jo.tootfresh.nearby'
  compileSdk 35
- defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 223; versionName '2.2.3' }
+ defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 224; versionName '2.2.4' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
