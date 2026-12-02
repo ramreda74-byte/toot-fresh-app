@@ -1,13 +1,1 @@
-plugins { id 'com.android.application' }
-android {
- namespace 'jo.tootfresh.nearby'
- compileSdk 35
- defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 7; versionName '2.1.2' }
- compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-}
-dependencies {
- implementation 'com.onesignal:OneSignal:5.9.9'
- implementation 'com.google.android.gms:play-services-location:21.3.0'
- implementation 'androidx.work:work-runtime:2.9.1'
- implementation 'org.jsoup:jsoup:1.18.3'
-}
+plugins { id 'com.android.application' version '8.7.3' apply false }
