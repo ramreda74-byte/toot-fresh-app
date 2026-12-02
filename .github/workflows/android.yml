@@ -50,15 +50,15 @@ jobs:
           mkdir -p signed
           "$BT/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/toot-aligned.apk"
           "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out signed/TOOT-FRESH-V22-Android-STAGING.apk "$RUNNER_TEMP/toot-aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-2.2.4-staging.apk > "$RUNNER_TEMP/toot-signature.txt"
+          "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-V22-Android-STAGING.apk > "$RUNNER_TEMP/toot-signature.txt"
           cat "$RUNNER_TEMP/toot-signature.txt"
           grep -F "Signer #1 certificate SHA-256 digest: 14e681fca9e28910ed2fff53c0b872b66df010c1c3dc3c06f875575f2a7d63f9" "$RUNNER_TEMP/toot-signature.txt"
-          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.4-staging.apk > "$RUNNER_TEMP/toot-badging.txt"
+          "$BT/aapt" dump badging signed/TOOT-FRESH-V22-Android-STAGING.apk > "$RUNNER_TEMP/toot-badging.txt"
           grep -F "package: name='jo.tootfresh.nearby.staging' versionCode='224' versionName='2.2.4-staging'" "$RUNNER_TEMP/toot-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: TOOT-FRESH-V22-STAGING-SIGNED
-          path: signed/TOOT-FRESH-2.2.4-staging.apk
+          path: signed/TOOT-FRESH-V22-Android-STAGING.apk
           if-no-files-found: error
 
       - name: Publish verified staging APK only
