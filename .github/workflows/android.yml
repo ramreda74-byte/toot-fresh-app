@@ -26,8 +26,34 @@ jobs:
             "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
           fi
           printf 'sdk.dir=%s\n' "$SDK" > android/local.properties
-      - run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Build unsigned release APK
+        run: gradle -p android :app:assembleRelease --no-daemon
+      - name: Sign with permanent key and verify APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo 'Permanent Android signing secrets are missing.' >&2
+            exit 1
+          fi
+          umask 077
+          KS="$RUNNER_TEMP/toot-release.p12"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p signed
+          "$BT/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/toot-aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out signed/TOOT-FRESH-2.2.3.apk "$RUNNER_TEMP/toot-aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-2.2.3.apk > "$RUNNER_TEMP/toot-signature.txt"
+          cat "$RUNNER_TEMP/toot-signature.txt"
+          grep -F "Signer #1 certificate SHA-256 digest: 14e681fca9e28910ed2fff53c0b872b66df010c1c3dc3c06f875575f2a7d63f9" "$RUNNER_TEMP/toot-signature.txt"
+          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.3.apk > "$RUNNER_TEMP/toot-badging.txt"
+          grep -F "package: name='jo.tootfresh.nearby' versionCode='223' versionName='2.2.3'" "$RUNNER_TEMP/toot-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: TOOT-FRESH-Android-test
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: TOOT-FRESH-2.2.3-SIGNED
+          path: signed/TOOT-FRESH-2.2.3.apk
+          if-no-files-found: error
