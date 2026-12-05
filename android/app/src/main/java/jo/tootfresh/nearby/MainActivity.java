@@ -61,13 +61,18 @@ public class MainActivity extends Activity{
   if(catalog==null){paragraph(body,"جارٍ تحميل قائمة المنتجات…");button(body,"إعادة المحاولة",v->loadCatalog());return;}
   if(!catalog.photos.isEmpty())gallery();
   EditText search=new EditText(this);search.setSingleLine(true);search.setHint("ابحث عن صنف…");search.setText(filter);body.addView(search);
-  LinearLayout list=new LinearLayout(this);list.setOrientation(1);body.addView(list);drawProducts(list);
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString();drawProducts(list);}public void afterTextChanged(Editable e){}});
+  HorizontalScrollView shortcutsScroll=new HorizontalScrollView(this);shortcutsScroll.setHorizontalScrollBarEnabled(false);body.addView(shortcutsScroll);
+  LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.HORIZONTAL);shortcuts.setPadding(0,dp(8),0,dp(8));shortcutsScroll.addView(shortcuts);
+  LinearLayout list=new LinearLayout(this);list.setOrientation(1);body.addView(list);
+  drawProducts(list);drawShortcuts(shortcuts,list);
+  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString();drawProducts(list);drawShortcuts(shortcuts,list);}public void afterTextChanged(Editable e){}});
  }
  void compactContact(){
   LinearLayout contact=card();
   TextView delivery=text("يوجد خدمة توصيل",14,PURPLE,true);delivery.setGravity(Gravity.CENTER);contact.addView(delivery);
-  LinearLayout social=new LinearLayout(this);social.setGravity(Gravity.CENTER);social.setPadding(0,dp(4),0,dp(4));contact.addView(social,new LinearLayout.LayoutParams(-1,-2));
+  Button socialToggle=button(contact,"روابط توت فريش والتواصل ▾",v->{});
+  LinearLayout social=new LinearLayout(this);social.setGravity(Gravity.CENTER);social.setPadding(0,dp(4),0,dp(4));social.setVisibility(View.GONE);contact.addView(social,new LinearLayout.LayoutParams(-1,-2));
+  socialToggle.setOnClickListener(v->{boolean show=social.getVisibility()!=View.VISIBLE;social.setVisibility(show?View.VISIBLE:View.GONE);socialToggle.setText(show?"إخفاء روابط التواصل ▴":"روابط توت فريش والتواصل ▾");});
   socialIcon(social,"Facebook","فيسبوك",0xff1877f2,"https://www.facebook.com/share/1BvefuWMkc/");
   socialIcon(social,"Instagram","إنستغرام",0xffc13584,"https://www.instagram.com/toot.fresh4/");
   socialIcon(social,"TikTok","تيك توك",0xff171717,"https://www.tiktok.com/@toot.fresh2");
@@ -96,6 +101,31 @@ public class MainActivity extends Activity{
  void openLink(String url){try{startActivity(new Intent(url.startsWith("tel:")?Intent.ACTION_DIAL:Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){message("تعذر فتح الرابط");}}
  void gallery(){HorizontalScrollView hs=new HorizontalScrollView(this);LinearLayout row=new LinearLayout(this);hs.addView(row);body.addView(hs);int limit=Math.min(8,catalog.photos.size());for(int i=0;i<limit;i++){String[] photo=catalog.photos.get(i);LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setPadding(dp(3),dp(3),dp(3),dp(8));ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setOnClickListener(v->showPhoto(photo));item.addView(image,new LinearLayout.LayoutParams(dp(145),dp(105)));TextView label=text(photo[0],12,INK,true);label.setMaxLines(2);item.addView(label,new LinearLayout.LayoutParams(dp(145),-2));row.addView(item);io.execute(()->{try{byte[] raw=Base64.decode(photo[1].substring(photo[1].indexOf(',')+1),Base64.DEFAULT);BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=2;Bitmap bitmap=BitmapFactory.decodeByteArray(raw,0,raw.length,o);runOnUiThread(()->image.setImageBitmap(bitmap));}catch(Exception ignored){}});}}
  void showPhoto(String[] photo){io.execute(()->{try{byte[] raw=Base64.decode(photo[1].substring(photo[1].indexOf(',')+1),Base64.DEFAULT);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(raw,0,raw.length,o);int sample=1;while(Math.max(o.outWidth,o.outHeight)/sample>1800)sample*=2;o.inJustDecodeBounds=false;o.inSampleSize=sample;Bitmap bitmap=BitmapFactory.decodeByteArray(raw,0,raw.length,o);if(bitmap==null)return;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;ImageView full=new ImageView(this);full.setAdjustViewBounds(true);full.setScaleType(ImageView.ScaleType.FIT_CENTER);full.setImageBitmap(bitmap);new AlertDialog.Builder(this).setTitle(photo[0]).setView(full).setPositiveButton("إغلاق",null).show();});}catch(Exception e){runOnUiThread(()->message("تعذر فتح الصورة"));}});}
+ void drawShortcuts(LinearLayout shortcuts,LinearLayout list){
+  shortcuts.removeAllViews();if(catalog==null)return;
+  LinkedHashSet<String> groups=new LinkedHashSet<>();String query=filter.trim().toLowerCase(Locale.ROOT);
+  for(StoreApi.Product p:catalog.products){
+   String g=p.group==null||p.group.trim().isEmpty()?"أصناف توت فريش":p.group.trim();
+   if(query.isEmpty()||p.name.toLowerCase(Locale.ROOT).contains(query)||g.toLowerCase(Locale.ROOT).contains(query))groups.add(g);
+  }
+  for(String group:groups){
+   LinearLayout tile=new LinearLayout(this);tile.setOrientation(1);tile.setGravity(Gravity.CENTER);
+   tile.setBackground(bg(WHITE,12));tile.setPadding(dp(5),dp(6),dp(5),dp(6));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(88),dp(108));lp.setMargins(dp(4),0,dp(4),0);shortcuts.addView(tile,lp);
+   ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+   photo.setBackground(bg(PALE,10));boolean matched=false;
+   for(String[] item:catalog.photos){
+    String alt=item[0]==null?"":item[0].toLowerCase(Locale.ROOT);
+    if(!alt.contains(group.toLowerCase(Locale.ROOT))&&!group.toLowerCase(Locale.ROOT).contains(alt)||alt.isEmpty())continue;
+    try{String data=item[1];byte[] bytes=Base64.decode(data.substring(data.indexOf(',')+1),Base64.DEFAULT);Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(bitmap!=null){photo.setImageBitmap(bitmap);matched=true;break;}}catch(Exception ignored){}
+   }
+   if(!matched){photo.setImageResource(R.drawable.ic_launcher);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);}
+   tile.addView(photo,new LinearLayout.LayoutParams(dp(70),dp(70)));
+   TextView label=text(group,11,PURPLE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(30)));
+   tile.setContentDescription("انتقل إلى قسم "+group);
+   tile.setOnClickListener(v->{openGroup=group;drawProducts(list,group);});
+  }
+ }
  void drawProducts(LinearLayout list){drawProducts(list,null);}
  void drawProducts(LinearLayout list,String scrollGroup){
   list.removeAllViews();
