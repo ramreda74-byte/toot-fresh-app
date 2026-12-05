@@ -17,7 +17,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity{
  static final int PURPLE=0xff671b53,INK=0xff302337,PALE=0xfffff6fa,WHITE=0xffffffff,ROSE=0xffa64c83;
  final ExecutorService io=Executors.newSingleThreadExecutor();final Handler h=new Handler(Looper.getMainLooper());
- LinearLayout root,body,nav;ScrollView scroll;TextView banner;int tab=0;boolean foreground=false,syncing=false,sending=false,activating=false;
+ LinearLayout root,body,nav;ScrollView scroll;TextView banner;int tab=0;boolean foreground=false,syncing=false,sending=false,activating=false,onboardingShowing=false;
  StoreApi.Catalog catalog; JSONObject me=new JSONObject(),fees; String error="",filter="",area="pickup",reqId=null;String openGroup=null;long offset=0;
  final ArrayList<Line> cart=new ArrayList<>();EditText name,phone,address;String nameValue="",phoneValue="",addressValue="";boolean saveProfile=false,saveAddress=false;
  final ArrayList<TextView> countdowns=new ArrayList<>();
@@ -163,15 +163,38 @@ public class MainActivity extends Activity{
  void firstNoticePrompt(){
   if(!foreground||isFinishing()||isDestroyed())return;
   SharedPreferences p=StoreApi.prefs(this);
+  if(phoneValue.trim().isEmpty()){showFirstPhonePrompt();return;}
   if(p.getBoolean("all_notice_prompt_v3",false)||allNoticesReady())return;
-  p.edit().putBoolean("all_notice_prompt_v3",true).apply();
   allNoticePrompt();
+ }
+ void showFirstPhonePrompt(){
+  if(onboardingShowing||!foreground||isFinishing()||isDestroyed())return;
+  onboardingShowing=true;
+  EditText field=new EditText(this);
+  field.setSingleLine(true);field.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+  field.setHint("07XXXXXXXX");field.setPadding(dp(18),dp(12),dp(18),dp(12));
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("تسجيل رقم الهاتف")
+   .setMessage("أدخل رقم هاتفك لمتابعة طلباتك. بعد الحفظ ستظهر نافذة تفعيل الإشعارات.")
+   .setView(field).setPositiveButton("حفظ ومتابعة",null).create();
+  dialog.setCancelable(false);
+  dialog.setOnDismissListener(d->onboardingShowing=false);
+  dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+   String value=field.getText().toString().trim().replaceAll("[\\\\s()\\\\-]","");
+   if(!value.matches("(07[0-9]{8}|\\\\+9627[0-9]{8}|009627[0-9]{8})")){
+    field.setError("أدخل رقم هاتف أردني صحيح");return;
+   }
+   phoneValue=value;saveProfile=true;
+   StoreApi.prefs(this).edit().putBoolean("save_profile",true).putString("phone",value).apply();
+   dialog.dismiss();h.post(this::firstNoticePrompt);
+  }));
+  dialog.show();
  }
  void allNoticePrompt(){
   new AlertDialog.Builder(this).setTitle("تفعيل جميع الإشعارات")
    .setMessage("لتصلك إشعارات قبول الطلب والجاهزية، وتذكير اشتقنالك كل يومين وتنبيه القرب ضمن 150 مترًا. يتطلب تنبيه القرب إذن الموقع الدقيق في الخلفية؛ لا يُرسل موقعك للخادم. يمكنك رفض الموقع أو إيقاف التذكيرات من إعدادات الخصوصية دون منع الطلب.")
    .setPositiveButton("تفعيل جميع الإشعارات",(d,w)->{if(Nearby.notices(this))completeAllNoticeSetup();else requestNotification(15,"all-notices");})
    .setNegativeButton("ليس الآن",null).show();
+  StoreApi.prefs(this).edit().putBoolean("all_notice_prompt_v3",true).apply();
  }
  void completeAllNoticeSetup(){if(!Nearby.notices(this))return;setOrderNotices(true);scheduleReminders(true);permissions();}
  void scheduleReminders(boolean on){scheduleReminders(on,false);}
