@@ -179,8 +179,8 @@ public class MainActivity extends Activity{
   dialog.setCancelable(false);
   dialog.setOnDismissListener(d->onboardingShowing=false);
   dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-   String value=field.getText().toString().trim().replaceAll("[\\\\s()\\\\-]","");
-   if(!value.matches("(07[0-9]{8}|\\\\+9627[0-9]{8}|009627[0-9]{8})")){
+   String value=field.getText().toString().trim().replaceAll("[\\s()\\-]","");
+   if(!value.matches("(07[0-9]{8}|\\+9627[0-9]{8}|009627[0-9]{8})")){
     field.setError("أدخل رقم هاتف أردني صحيح");return;
    }
    phoneValue=value;saveProfile=true;
