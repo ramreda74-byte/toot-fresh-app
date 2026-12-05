@@ -2,20 +2,25 @@
 
 - Each **delivered, eligible ordinary order** earns exactly one point, with no daily limit.
 - Orders containing offers or discounts earn zero points and cannot redeem a reward.
-- Five points unlock a free sixth order; after redemption a new five-point cycle begins.
+- Five points unlock a reward on the sixth eligible order, **up to JOD 2.00 off the merchandise subtotal**. If merchandise exceeds JOD 2.00, the customer pays the difference.
+- Reward cannot be stacked with offers or discounts.
 - Count points only on server-confirmed delivery, idempotently by order ID.
-- Tie customer history to verified phone identity before public launch (a client-supplied phone alone is not proof).
-- Keep rewards separate from delivery fees and other promotions.
+- Tie customer history to verified phone identity before public launch.
+- The redemption must be atomic: reserve/consume a reward only once; no duplicate redemption on retries or concurrent requests.
+- On successful reward redemption, start a new five-point cycle.
+- Calculate all prices and discounts server-side in integer fils, not floating-point money.
 
-## Open business rule — blocks automatic free checkout
-The owner has not yet specified whether the entire sixth basket is free or whether there is a maximum reward amount, and whether delivery remains chargeable. **Do not silently assume unlimited free merchandise.** Build reward tracking and eligibility first; enable automatic redemption only after this rule is confirmed and end-to-end tested.
+## Pending clarification
+Whether delivery fees are waived by the reward has **not** been specified. Until clarified, do not discount delivery fees automatically. The JOD 2.00 cap applies to merchandise only.
 
 ## Required tests
-1. Five distinct eligible delivered orders => 5 points.
-2. Ten orders in one day => ten points across cycles, not one point per day.
-3. An offer/discount order => zero points.
-4. Repeated delivered status call => no duplicate points.
-5. Sixth qualifying redemption => exactly one reward consumed and cycle reset.
-6. Concurrent redemption requests => at most one succeeds.
-7. Cancelled/rejected orders => zero points.
-8. Order price and delivery are calculated on server, not accepted from client.
+1. Five distinct eligible delivered orders => five points and one reward.
+2. Ten orders in one day => each eligible delivered order counts, with cycles tracked correctly.
+3. Any offer/discount order => zero points and no redemption.
+4. Repeated delivered status => no duplicate point.
+5. Sixth eligible order merchandise JOD 1.50 => discount JOD 1.50.
+6. Sixth eligible order merchandise JOD 2.00 => discount JOD 2.00.
+7. Sixth eligible order merchandise JOD 3.00 => discount JOD 2.00, customer pays JOD 1.00 plus any delivery fee.
+8. Two concurrent redemption requests => at most one consumes the reward.
+9. Cancelled/rejected orders => no point and no consumed reward.
+10. Client-supplied prices ignored; server calculates totals.
