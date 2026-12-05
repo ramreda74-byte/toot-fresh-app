@@ -70,7 +70,9 @@ public class MainActivity extends Activity{
  void compactContact(){
   LinearLayout contact=card();
   TextView delivery=text("يوجد خدمة توصيل",14,PURPLE,true);delivery.setGravity(Gravity.CENTER);contact.addView(delivery);
-  LinearLayout social=new LinearLayout(this);social.setGravity(Gravity.CENTER);social.setPadding(0,dp(4),0,dp(4));contact.addView(social,new LinearLayout.LayoutParams(-1,-2));
+  Button socialToggle=button(contact,"روابط توت فريش والتواصل ▾",v->{});
+  LinearLayout social=new LinearLayout(this);social.setGravity(Gravity.CENTER);social.setPadding(0,dp(4),0,dp(4));social.setVisibility(View.GONE);contact.addView(social,new LinearLayout.LayoutParams(-1,-2));
+  socialToggle.setOnClickListener(v->{boolean show=social.getVisibility()!=View.VISIBLE;social.setVisibility(show?View.VISIBLE:View.GONE);socialToggle.setText(show?"إخفاء روابط التواصل ▴":"روابط توت فريش والتواصل ▾");});
   socialIcon(social,"Facebook","فيسبوك",0xff1877f2,"https://www.facebook.com/share/1BvefuWMkc/");
   socialIcon(social,"Instagram","إنستغرام",0xffc13584,"https://www.instagram.com/toot.fresh4/");
   socialIcon(social,"TikTok","تيك توك",0xff171717,"https://www.tiktok.com/@toot.fresh2");
