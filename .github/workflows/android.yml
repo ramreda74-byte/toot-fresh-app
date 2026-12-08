@@ -46,14 +46,14 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p signed
           "$BT/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/toot-aligned.apk"
-          "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out signed/TOOT-FRESH-2.2.5.apk "$RUNNER_TEMP/toot-aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-2.2.5.apk > "$RUNNER_TEMP/toot-signature.txt"
+          "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out signed/TOOT-FRESH-2.2.6.apk "$RUNNER_TEMP/toot-aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs signed/TOOT-FRESH-2.2.6.apk > "$RUNNER_TEMP/toot-signature.txt"
           cat "$RUNNER_TEMP/toot-signature.txt"
           grep -F "Signer #1 certificate SHA-256 digest: 14e681fca9e28910ed2fff53c0b872b66df010c1c3dc3c06f875575f2a7d63f9" "$RUNNER_TEMP/toot-signature.txt"
-          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.5.apk > "$RUNNER_TEMP/toot-badging.txt"
-          grep -F "package: name='jo.tootfresh.nearby' versionCode='225' versionName='2.2.5'" "$RUNNER_TEMP/toot-badging.txt"
+          "$BT/aapt" dump badging signed/TOOT-FRESH-2.2.6.apk > "$RUNNER_TEMP/toot-badging.txt"
+          grep -F "package: name='jo.tootfresh.nearby' versionCode='226' versionName='2.2.6'" "$RUNNER_TEMP/toot-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: TOOT-FRESH-2.2.5-SIGNED
-          path: signed/TOOT-FRESH-2.2.5.apk
+          name: TOOT-FRESH-2.2.6-SIGNED
+          path: signed/TOOT-FRESH-2.2.6.apk
           if-no-files-found: error

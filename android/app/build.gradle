@@ -2,9 +2,14 @@ plugins { id 'com.android.application' }
 android {
  namespace 'jo.tootfresh.nearby'
  compileSdk 35
- defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 225; versionName '2.2.5' }
- // Preserve the legacy native implementation in Git, but do not package it.
+ defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 226; versionName '2.2.6' }
+ // 2.2.6: Trusted Web Activity shell + native first-run permissions, urgent channel with chime,
+ // live order countdown in notifications and the shop-nearby geofence. Legacy native code in
+ // src/main/java is kept in Git but not packaged.
  sourceSets { main { java.srcDirs = ['src/twa/java'] } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
+dependencies {
+ implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+ implementation 'com.google.android.gms:play-services-location:21.3.0'
+}
