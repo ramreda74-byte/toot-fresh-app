@@ -3,6 +3,8 @@ package jo.tootfresh.nearby;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.widget.RemoteViews;
 import androidx.annotation.NonNull;
 import com.google.androidbrowserhelper.trusted.DelegationService;
 import java.util.regex.Matcher;
@@ -50,10 +52,20 @@ public class TootDelegationService extends DelegationService {
       long left = minutesLeft(text);
       boolean firstAlert = text.contains("تم قبول") || text.contains("تم استلام");
       if (left > 0) {
-        // Live countdown shown inside the notification until the estimated ready time.
+        // Big live countdown inside the notification (visible collapsed and in the heads-up
+        // banner), pinned in the shade until the order is ready or the estimate passes.
+        long ms = left * 60_000L;
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_countdown);
+        rv.setTextViewText(R.id.n_title, title == null ? "توت فريش" : title);
+        rv.setTextViewText(R.id.n_text, text);
+        rv.setChronometer(R.id.n_timer, SystemClock.elapsedRealtime() + ms, null, true);
+        rv.setChronometerCountDown(R.id.n_timer, true);
         b.setUsesChronometer(true).setChronometerCountDown(true)
-            .setWhen(System.currentTimeMillis() + left * 60_000L).setShowWhen(true)
-            .setSubText("الوقت المتبقي للتجهيز")
+            .setWhen(System.currentTimeMillis() + ms).setShowWhen(true)
+            .setStyle(new Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(rv).setCustomHeadsUpContentView(rv).setCustomBigContentView(rv)
+            .setOngoing(true).setAutoCancel(false)
+            .setTimeoutAfter(ms + 20 * 60_000L)
             .setOnlyAlertOnce(!firstAlert);
       }
       nm.notify(platformTag, platformId, b.build());

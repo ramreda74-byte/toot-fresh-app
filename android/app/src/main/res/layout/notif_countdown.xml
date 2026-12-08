@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:layoutDirection="rtl" android:paddingTop="4dp" android:paddingBottom="4dp">
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+      android:layout_weight="1" android:orientation="vertical">
+    <TextView android:id="@+id/n_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textStyle="bold" android:textSize="15sp" android:maxLines="1" android:ellipsize="end"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"/>
+    <TextView android:id="@+id/n_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="13sp" android:maxLines="2" android:ellipsize="end"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification"/>
+  </LinearLayout>
+  <Chronometer android:id="@+id/n_timer" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:layout_marginStart="12dp" android:textSize="26sp" android:textStyle="bold"
+      android:textColor="#D4478F" android:layoutDirection="ltr"/>
+</LinearLayout>
