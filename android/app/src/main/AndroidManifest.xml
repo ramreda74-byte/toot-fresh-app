@@ -2,7 +2,7 @@
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <queries><intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent><intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent></queries>
- <application android:label="TOOT FRESH" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:supportsRtl="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+ <application android:label="TOOT FRESH" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:supportsRtl="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
  <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
  <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true" android:label="TOOT FRESH">
  <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://toot-fresh-push-test.pages.dev/"/>
