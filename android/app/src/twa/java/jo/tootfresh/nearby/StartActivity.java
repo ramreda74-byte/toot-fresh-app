@@ -156,7 +156,11 @@ public class StartActivity extends Activity {
 
   private void openSite() {
     Nearby.register(this);
-    Intent i = new Intent(this, LauncherActivity.class);
+    // Start the TWA launcher in its own task. Without NEW_TASK the launcher restarts itself
+    // in a new task, and that second copy sees a "TWA already running" counter and closes,
+    // which made the app exit right after it opened.
+    Intent i = new Intent(this, LauncherActivity.class)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
     if (getIntent() != null && getIntent().getData() != null) i.setData(getIntent().getData());
     startActivity(i);
     finish();
