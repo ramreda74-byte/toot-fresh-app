@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'jo.tootfresh.nearby'
  compileSdk 35
- defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 228; versionName '2.2.8' }
+ defaultConfig { applicationId 'jo.tootfresh.nearby'; minSdk 26; targetSdk 35; versionCode 229; versionName '2.2.9' }
  // 2.2.6: Trusted Web Activity shell + native first-run permissions, urgent channel with chime,
  // live order countdown in notifications and the shop-nearby geofence. Legacy native code in
  // src/main/java is kept in Git but not packaged.
