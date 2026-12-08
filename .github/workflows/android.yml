@@ -1,7 +1,7 @@
 name: Build Android test APK
 on: [workflow_dispatch, push]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,3 +57,11 @@ jobs:
           name: TOOT-FRESH-2.2.9-SIGNED
           path: signed/TOOT-FRESH-2.2.9.apk
           if-no-files-found: error
+      - name: Publish as the latest download (android-2.2.6 branch only)
+        if: github.ref == 'refs/heads/android-2.2.6'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp signed/TOOT-FRESH-2.2.9.apk TOOT-FRESH.apk
+          gh release delete v2.2.9 -y --cleanup-tag 2>/dev/null || true
+          gh release create v2.2.9 TOOT-FRESH.apk --title "TOOT FRESH 2.2.9" --notes "أيقونة جديدة للتطبيق" --latest --target "$GITHUB_SHA"
