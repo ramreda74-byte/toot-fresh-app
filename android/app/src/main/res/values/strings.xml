@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_title">أهلًا فيك بـ <font color="#ff8cc4">توت فريش</font> 😋</string>
+    <string name="welcome_sub">خطوتين صغار، وبتصير عروضنا وطلبك عندك أول بأول</string>
+
+    <string name="welcome_notif_title">🔔  الإشعارات</string>
+    <string name="welcome_notif_body">نبلّغك فورًا لما يجهز طلبك، وبتوصلك العروض الحصرية وهدايا بطاقة الولاء قبل الكل، حتى لو التطبيق مسكّر.</string>
+    <string name="welcome_loc_title">📍  الموقع</string>
+    <string name="welcome_loc_body">عشان نعرف منطقتك ونسهّل عليك التوصيل. نستخدمه بس وإنت فاتح التطبيق.</string>
+
+    <string name="welcome_on">✓ مفعّل</string>
+    <string name="welcome_off">ما تفعّل</string>
+
+    <string name="welcome_btn_notif">فعّل الإشعارات 🔔</string>
+    <string name="welcome_btn_loc">اسمح بالموقع 📍</string>
+    <string name="welcome_btn_go">يلا نطلب 😋</string>
+    <string name="welcome_btn_retry">جرّب مرة ثانية</string>
+    <string name="welcome_btn_settings">افتح الإعدادات وفعّلها</string>
+    <string name="welcome_later">لاحقًا</string>
+
+    <string name="welcome_notif_denied">بدون الإشعارات ما رح يوصلك تنبيه لما يجهز طلبك.</string>
+    <string name="welcome_note">تقدر تغيّر هالإعدادات بأي وقت من إعدادات الهاتف.</string>
+
+    <string name="channel_name">تنبيهات توت فريش</string>
+    <string name="channel_desc">جاهزية طلبك والعروض الحصرية، تظهر فورًا أعلى الشاشة.</string>
+</resources>

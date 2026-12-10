@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same dark berry background as the website: #3a1230 glow over #1b0915. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#1b0915"/></item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial" android:gradientRadius="420dp" android:centerX="1" android:centerY="0"
+                android:startColor="#3a1230" android:endColor="#001b0915"/>
+        </shape>
+    </item>
+</layer-list>
